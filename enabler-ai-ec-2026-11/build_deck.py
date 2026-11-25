@@ -97,12 +97,12 @@ def rounded(s, x, y, w, h, fill, line=None, weight=1.5, dash=False, radius=0.06)
 
 # ================================================================ P1 元資料（作り直し）
 s = page("今後の大きな方針：イネイブラー商品を自社ECでも販売")
-text(s, MARGIN, 104, 1000, 36, "取引先の商品を弊社が在庫として預かり、取引先ECと AND FLOWER の両方で同じセットを売る",
+text(s, MARGIN, 104, 1000, 36, "ブランドの商品を弊社が在庫として預かり、ブランドECと AND FLOWER の両方で同じセットを売る",
      size=20, color=SECONDARY)
 
-# 取引先
+# ブランド
 rect(s, 56, 156, 174, 296, WHITE, line=BORDER_LIGHT)
-text(s, 72, 170, 150, 28, "取引先", size=20, bold=True, spacing=1.0)
+text(s, 72, 170, 150, 28, "ブランド", size=20, bold=True, spacing=1.0)
 text(s, 72, 202, 150, 40, ["商品を弊社拠点へ", "まとめて納品"], size=13, color=SECONDARY, spacing=1.3)
 for i, lab in enumerate(["キャンディ", "スープ", "コスメ", "スイーツ"]):
     pill(s, 72, 256 + i * 38, 142, 30, lab, size=14)
@@ -113,8 +113,8 @@ text(s, 228, 282, 48, 18, "納品", size=11, color=SECONDARY, align=C, spacing=1
 # Domuz 川崎拠点
 rect(s, 274, 156, 402, 296, PANEL, line=T.accent, weight=2.5)
 text(s, 274, 168, 402, 32, "Domuz 川崎拠点", size=24, bold=True, align=C, spacing=1.0)
-text(s, 284, 202, 382, 20, "取引先の商品を委託在庫として保管、生花とセットで発送", size=13, color=SECONDARY, align=C, spacing=1.0)
-text(s, 296, 234, 200, 18, "取引先の商品", size=12, bold=True, color=SECONDARY, spacing=1.0)
+text(s, 284, 202, 382, 20, "ブランドの商品を委託在庫として保管、生花とセットで発送", size=13, color=SECONDARY, align=C, spacing=1.0)
+text(s, 296, 234, 200, 18, "ブランドの商品", size=12, bold=True, color=SECONDARY, spacing=1.0)
 for i, lab in enumerate(["キャンディ", "スープ", "コスメ", "スイーツ"]):
     pill(s, 296 + i * 92, 256, 84, 30, lab, size=13)
 text(s, 290, 298, 30, 42, "+", size=26, bold=True, align=C, anchor=MID, spacing=1.0, en=True)
@@ -125,10 +125,10 @@ text(s, 290, 350, 30, 36, "=", size=26, bold=True, align=C, anchor=MID, spacing=
 pill(s, 322, 350, 334, 36, "ギフトボックスにセットで同梱して出荷", fill=T.accent, line=None, color=WHITE, size=14)
 text(s, 296, 396, 360, 20, "※ 受注・顧客データも弊社に蓄積", size=12, color=SECONDARY, align=R, spacing=1.0)
 
-# 取引先のEC / AND FLOWER EC / お客様
+# ブランドのEC / AND FLOWER EC / お客様
 rect(s, 746, 156, 192, 130, WHITE, line=BORDER_LIGHT)
-text(s, 762, 170, 170, 28, "取引先の EC", size=20, bold=True, spacing=1.0)
-text(s, 762, 202, 170, 70, ["イネイブラー", "取引先が販売し", "注文情報を弊社へ連携"], size=13, color=SECONDARY, spacing=1.3)
+text(s, 762, 170, 170, 28, "ブランドの EC", size=20, bold=True, spacing=1.0)
+text(s, 762, 202, 170, 70, ["イネイブラー", "ブランドが販売し", "注文情報を弊社へ連携"], size=13, color=SECONDARY, spacing=1.3)
 rect(s, 746, 322, 192, 130, WHITE, line=T.accent, weight=2)
 text(s, 762, 336, 176, 28, "AND FLOWER EC", size=17, bold=True, spacing=1.0)
 text(s, 762, 368, 170, 70, ["自社EC", "全く同じセット商品を", "弊社が販売・出荷"], size=13, color=SECONDARY, spacing=1.3)
@@ -150,9 +150,9 @@ for yy in (222, 387):
 hline(s, MARGIN, 480, CONTENT_W)
 effects = [
     ("仕組みの追加は不要", ["在庫・出荷は既に弊社側の運用。", "AND FLOWER の商品として", "登録すれば販売できる"]),
-    ("取引先の販路が増える", [f"弊社の LINE・メルマガ {LINE_MAIL_K}万人・", f"SNS {SNS_K}万人に商品が届く。", "取引先の出荷作業は発生しない"]),
+    ("ブランドの販路が増える", [f"弊社の LINE・メルマガ {LINE_MAIL_K}万人・", f"SNS {SNS_K}万人に商品が届く。", "ブランドの出荷作業は発生しない"]),
     ("品揃えと粗利が増える", ["セット商品が AND FLOWER の", "ラインナップになり、", "顧客データも弊社に残る"]),
-    ("取引先ECで認知を獲得", ["プラグイン導入で取引先の EC サイト上に", "AND FLOWER の名前が出て、", "被リンクとサイテーションを獲得"]),
+    ("ブランドECで認知を獲得", ["プラグイン導入でブランドの EC 上に", "AND FLOWER の名前が出て、", "被リンクとサイテーションを獲得"]),
 ]
 for i, (head, body) in enumerate(effects):
     x = MARGIN + i * 260
@@ -171,10 +171,77 @@ r0.font.underline = True
 r1 = p2.add_run()
 r1.text = "を図り、これを含め中長期の売上成長を志向する。"
 _set_font(r1, 19, MOSS, True)
-footnote(s, ["※ 在庫の持ち方は、イネイブラーはあくまで取引先からの委託在庫、自社ECでは消化在庫（売れた分を精算）とする形での運用を想定",
-             "※ 生花以外の商品を単品で販売する等も可能（例：イネイブラーで扱う取引先の商品を、花付きではなく単体で販売する FLOWARD モデル）"])
+footnote(s, ["※ 在庫の持ち方は、イネイブラーはあくまでブランドからの委託在庫、自社ECでは消化在庫（売れた分を精算）とする形での運用を想定",
+             "※ 生花以外の商品を単品で販売する等も可能（例：イネイブラーで扱うブランドの商品を、花付きではなく単体で販売する FLOWARD モデル）"])
 
-# ================================================================ P2 AI経由の購買の流れ
+# ================================================================ P2 ブランドから見た全体像
+s = page("ブランドから見た全体像：販路の先に倉庫・発送拠点がある",
+         "注文はどの販路でも倉庫・発送拠点を経て届く。花つきの高付加価値ギフトは Domuz 川崎拠点から", title_size=34)
+for x_, lab in ((56, "ブランド"), (286, "販路（EC）"), (556, "倉庫・発送拠点"), (930, "最終のお客様")):
+    text(s, x_, 154, 300, 20, lab, size=12, bold=True, color=SECONDARY, spacing=1.0)
+hline(s, MARGIN, 176, CONTENT_W)
+
+# ブランド
+rect(s, 56, 190, 170, 340, WHITE, line=BORDER_LIGHT)
+text(s, 70, 204, 142, 28, "ブランド", size=20, bold=True, spacing=1.0)
+text(s, 70, 236, 142, 54, ["商品を企画・製造し、", "複数の販路で販売する"], size=12, color=SECONDARY, spacing=1.3)
+for i, lab in enumerate(["キャンディ", "スープ", "コスメ", "スイーツ"]):
+    pill(s, 70, 300 + i * 38, 142, 30, lab, size=13)
+text(s, 70, 452, 142, 20, "など", size=11, color=SECONDARY, align=R)
+
+# 販路（EC）
+channels = [("自社EC", "ブランドの EC サイト"), ("楽天市場", "モール"), ("Amazon", "モール"),
+            ("LINEギフト", "ソーシャルギフト"), ("その他EC", "Yahoo!・ギフトEC 等")]
+ch_y = [190 + i * 70 for i in range(5)]  # 190, 260, 330, 400, 470（h=54）
+for yy, (lab, sub) in zip(ch_y, channels):
+    rect(s, 286, yy, 190, 54, WHITE, line=BORDER_LIGHT)
+    text(s, 298, yy + 6, 170, 24, lab, size=15, bold=True, spacing=1.0)
+    text(s, 298, yy + 30, 170, 18, sub, size=11, color=SECONDARY, spacing=1.0)
+# ブランド → 各販路（縦の幹線から分岐）
+vline(s, 256, ch_y[0] + 27, ch_y[-1] - ch_y[0], MOSS, 2.0)
+hline(s, 226, 360, 30, MOSS, 2.0)
+for yy in ch_y:
+    harrow(s, 256, 286, yy + 27)
+text(s, 222, 336, 40, 18, "出品", size=10, color=SECONDARY, align=C, spacing=1.0)
+
+# 倉庫・発送拠点
+hub_x, hub_w = 556, 330
+rect(s, hub_x, 190, hub_w, 150, PANEL, line=T.accent, weight=2.5)
+text(s, hub_x + 16, 202, hub_w - 32, 28, "Domuz 川崎拠点", size=18, bold=True, spacing=1.0)
+text(s, hub_x + 16, 232, hub_w - 32, 22, "[[花をはじめとした高付加価値なギフト発送が可能]]", size=13, spacing=1.0)
+for i, lab in enumerate(["生花・ブーケの同梱", "ギフトボックス", "メッセージカード", "着日指定・配送枠"]):
+    pill(s, hub_x + 16 + (i % 2) * 154, 266 + (i // 2) * 32, 144, 26, lab, size=11, line=T.accent, weight=1.0)
+wh_y = [356, 418, 480]
+for i, yy in enumerate(wh_y):
+    rect(s, hub_x, yy, hub_w, 50, WHITE, line=BORDER_LIGHT)
+    text(s, hub_x + 16, yy + 5, 200, 22, f"管理発送倉庫 {i + 1}", size=15, bold=True, color=SECONDARY, spacing=1.0)
+    text(s, hub_x + 16, yy + 27, hub_w - 32, 18, "通常配送（商品のみ）", size=11, color=SECONDARY, spacing=1.0)
+# 各販路 → 幹線 → 各拠点
+hub_mid = [265] + [yy + 25 for yy in wh_y]
+vline(s, 508, ch_y[0] + 27, max(hub_mid[-1], ch_y[-1] + 27) - (ch_y[0] + 27), MOSS, 2.0)
+for yy in ch_y:
+    hline(s, 476, yy + 27, 32, MOSS, 2.0)
+for ym in hub_mid:
+    harrow(s, 508, hub_x, ym)
+text(s, 476, 540, 64, 18, "注文情報", size=10, color=SECONDARY, align=C, spacing=1.0)
+
+# 拠点 → お客様
+for i, ym in enumerate(hub_mid):
+    harrow(s, hub_x + hub_w, 926, ym, color=T.accent if i == 0 else MOSS)
+text(s, 878, 244, 60, 18, "ギフト発送", size=10, color=T.dark, bold=True, align=C, spacing=1.0)
+text(s, 884, wh_y[0] + 6, 48, 18, "発送", size=10, color=SECONDARY, align=C, spacing=1.0)
+rounded(s, 930, 190, 142, 340, PANEL, line=BORDER_LIGHT, radius=0.1)
+person(s, 1001, 300, r=20)
+text(s, 930, 372, 142, 44, ["最終のお客様", "（クライアント）"], size=13, bold=True, align=C, spacing=1.3)
+
+text(s, MARGIN, 606, CONTENT_W, 64,
+     ["ブランドは販路を増やし、Domuz はどの販路の注文でも「花つきのギフト」を出せる発送拠点になる。",
+      "通常の倉庫では出せない「花 × 商品のギフト」が、ブランドが Domuz に在庫を預ける理由"],
+     size=19, bold=True, spacing=1.45)
+footnote(s, ["※ 管理発送倉庫はブランドが契約している倉庫・3PL 等のイメージで、数は例。Domuz 川崎拠点は委託在庫（P1）を保管し、花とセットで出荷する",
+             "※ 自社EC の注文は P1 のプラグインで弊社に連携。モール・LINEギフトの注文は各販路の受注データから倉庫へ渡る"])
+
+# ================================================================ P3 AI経由の購買の流れ
 s = page("AIが買い物を仲介する時代：ECの入口がAIに移る",
          "お客様はAIに相談し、AIが各社に在庫・着日・ギフト条件を問い合わせて提案、購入まで進める")
 
@@ -229,9 +296,9 @@ text(s, MARGIN, 630, CONTENT_W, 64,
      ["AIに聞かれて「今すぐ答えられる」事業者だけが提案に入る。", "入口がAIに移るほど、この差がそのまま売上の差になる"],
      size=19, bold=True, spacing=1.45)
 footnote(s, [f"※ 米国では{ADOBE_PERIOD}のAI経由の小売サイト流入が前年比{ADOBE_TRAFFIC}、購入率は非AI経由より{ADOBE_CVR}高い（Adobe）",
-             "※ ACP＝Agentic Commerce Protocol、UCP＝Universal Commerce Protocol、MCP＝Model Context Protocol（出典と提供元は P6）"])
+             "※ ACP＝Agentic Commerce Protocol、UCP＝Universal Commerce Protocol、MCP＝Model Context Protocol（出典と提供元は P7）"])
 
-# ================================================================ P3 陳列型 vs 応答型
+# ================================================================ P4 陳列型 vs 応答型
 s = page("勝ち筋：陳列されるECから、AIに即答できるプレイヤーへ",
          "選ばれる基準が、検索順位・広告・モール内の露出から「AIの問いに答えられる情報」に変わる", title_size=36)
 x0, x1, x2, w1, w2 = 56, 206, 646, 420, 426
@@ -263,10 +330,10 @@ for i, (lab, a, b) in enumerate(rows):
 hline(s, x0, y, CONTENT_W, MOSS, 1.5)
 text(s, MARGIN, 666, CONTENT_W, 40, "モールの中で順位を争うのではなく、AIが問い合わせる先として「最初に挙がる」ギフト事業者になる",
      size=19, bold=True, spacing=1.45)
-footnote(s, ["※ ACP・UCP・MCP はいずれも、AIが事業者の商品データ・在庫・注文に直接つなぐための共通仕様（P2 の注記参照）。",
+footnote(s, ["※ ACP・UCP・MCP はいずれも、AIが事業者の商品データ・在庫・注文に直接つなぐための共通仕様（P3 の注記参照）。",
              "　　どの仕様が主流になっても、開放する情報（在庫・着日・ギフト条件）は同じ"])
 
-# ================================================================ P4 グラフ
+# ================================================================ P5 グラフ
 s = page("中長期の見立て：AI経由の購買は市場の1〜2割へ",
          "AI経由が増えた分は陳列型から失われ、応答型にはそのまま上乗せになる")
 # 左：実績と予測
@@ -328,13 +395,13 @@ text(s, MARGIN, 642, CONTENT_W, 64,
 footnote(s, [f"※ {ADOBE_TRAFFIC}・{ADOBE_CVR}は Adobe Digital Insights（米国小売サイト、{ADOBE_PERIOD}）。2030年の割合は Bain と Morgan Stanley の米国EC予測",
              "※ 右の図は市場＝100、AI経由20%を置いた試算のイメージで、実績や社内計画の数字ではない"])
 
-# ================================================================ P5 Domuz の勝ち筋
+# ================================================================ P6 Domuz の勝ち筋
 s = page("Domuzの勝ち筋：P1の仕組みが、AIに開放する情報源になる",
          "自社拠点で在庫と出荷を持ち、イネイブラーで品揃えが広がるから、AIの問いに即答できる", title_size=34)
 cols = [
     ("在庫と納期", ["川崎拠点のリアルタイム在庫", "発送日・着日・配送枠", "生花の入荷予定と鮮度"]),
-    ("ギフトの条件", ["花 × 取引先商品のセット（P1）", "メッセージカード・ラッピング", "用途（母の日・誕生日・お供え）と予算"]),
-    ("注文の確定", ["AIからそのまま注文を受ける", "自社EC・取引先EC どちらも同じ拠点から出荷", "受注・顧客データは自社に蓄積"]),
+    ("ギフトの条件", ["花 × ブランド商品のセット（P1）", "メッセージカード・ラッピング", "用途（母の日・誕生日・お供え）と予算"]),
+    ("注文の確定", ["AIからそのまま注文を受ける", "自社EC・ブランドEC どちらも同じ拠点から出荷", "受注・顧客データは自社に蓄積"]),
 ]
 text(s, MARGIN, 150, CONTENT_W, 24, "MCP で開放する情報", size=14, bold=True, color=SECONDARY, spacing=1.0)
 for i, (head, items) in enumerate(cols):
@@ -346,7 +413,7 @@ for i, (head, items) in enumerate(cols):
 text(s, MARGIN, 338, CONTENT_W, 24, "なぜ Domuz ができるか", size=14, bold=True, color=SECONDARY, spacing=1.0)
 why = [
     ("自社拠点で在庫と出荷を持つ", ["モール出店者やドロップシップ型には出せない", "「今あるか・いつ届くか」をその場で返せる"]),
-    ("イネイブラーで品揃えが花以外に広がる", ["「花とスイーツ」「花とコスメ」のような相談に", "1社で答えられる。P1 の取引先がそのまま品揃え"]),
+    ("イネイブラーで品揃えが花以外に広がる", ["「花とスイーツ」「花とコスメ」のような相談に", "1社で答えられる。P1 のブランドがそのまま品揃え"]),
     ("管理画面は既に MCP で社内接続済み", ["社内で AI が読んでいる受注・在庫のデータを、", "対外向けに開くだけ。ゼロから作らない"]),
 ]
 for i, (head, body) in enumerate(why):
@@ -369,7 +436,7 @@ text(s, MARGIN, 648, CONTENT_W, 64,
      size=19, bold=True, spacing=1.45)
 footnote(s, "※ 進め方の 1〜3 は順番の整理で、時期は事業計画と合わせて別途決める")
 
-# ================================================================ P6 出典
+# ================================================================ P7 出典
 terms_page("出典と前提", SOURCES, row_h=66)
 confidential(prs.slides[-1])
 

@@ -27,6 +27,6 @@ SOURCES = [
     ("OpenAI・Stripe", "2025年9月、ChatGPT 内の Instant Checkout と Agentic Commerce Protocol（ACP）を公開。Etsy・Shopify の加盟店から開始"),
     ("Google・Shopify", "2026年1月、Universal Commerce Protocol（UCP）を発表。Gemini からの商品検索・注文に使う"),
     ("Anthropic", "Model Context Protocol（MCP）。Claude 等の AI が外部のデータ・ツールに接続する共通仕様。Shopify の Storefront MCP 等が対応"),
-    ("試算のイメージ", f"P4 右の図は市場＝100、AI経由{AI_SHARE_2030}%を置いた試算で、実績・社内計画の数字ではない。陳列型が AI経由を全く取れない前提も単純化"),
+    ("試算のイメージ", f"P5 右の図は市場＝100、AI経由{AI_SHARE_2030}%を置いた試算で、実績・社内計画の数字ではない。陳列型が AI経由を全く取れない前提も単純化"),
     ("P1 の数字", f"LINE・メルマガ{LINE_MAIL_K}万人、SNS{SNS_K}万人は元資料の記載をそのまま使用"),
 ]
