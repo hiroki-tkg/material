@@ -223,6 +223,53 @@ text(s, 56, 586, 1016, 120, [
 footnote(s, "※ 注文数・顧客数・リピートは全カテゴリ（管理画面、注文日ベース）。売上は税抜。「生花を含む注文」はMarketing Master。"
             "10月資料は生花のみの集計のため、同じ月でも数値は一致しない")
 
+# ---------------------------------------------------------------- 4b. ハナイチ コホート
+c_ly = HANA_COHORT[0]       # 2025-11 コホート
+c_oct = HANA_COHORT[-2]     # 2026-10 コホート（翌月まで観測済みの直近）
+c_nov = HANA_COHORT[-1]     # 2026-11 コホート（翌月は観測途中）
+s = page(f"ハナイチ：当月内リピート{c_ly[2]:.0f}%→{c_oct[2]:.0f}%、翌月{c_ly[3]:.0f}%→{c_oct[3]:.0f}%",
+         accent=HANA)
+message(s, f"初回購入月ごとのコホート。昨年11月（{c_ly[1]}人）と今年10月（{c_oct[1]}人）で当月内{times(c_ly[2], c_oct[2])}・翌月{times(c_ly[3], c_oct[3])}")
+text(s, 56, 160, 600, 24, "初回購入月コホート別のリピート率　2025年11月〜2026年11月", size=13, bold=True, color=SECONDARY)
+legend(s, 56, 186, [("当月内リピート率（初回月に2回以上）", HANA_LIGHT), ("1ヶ月後リピート率（翌月に1回以上）", HANA)])
+c_labels = []
+for ym, *_ in HANA_COHORT:
+    yy, mm = ym.split("-")
+    c_labels.append(f"{yy[2:]}年\n{int(mm)}月" if ym in ("2025-11", "2026-01") else f"{int(mm)}月")
+same = [r[2] for r in HANA_COHORT]
+nxt = [r[3] for r in HANA_COHORT[:-1]] + [0.0]  # 11月コホートの翌月（12月）は観測途中なので棒を描かない
+ax = bar_chart(s, 40, 212, 640, 330, c_labels, [("当月内", same), ("1ヶ月後", nxt)], colors=[HANA_LIGHT, HANA],
+               vmax=22, ticks=(0, 5, 10, 15, 20))
+bw_ = ax.slot * 0.7 / 2
+for i in (0, len(same) - 2):
+    for j, v in enumerate((same[i], nxt[i])):
+        text(s, ax.x(i) - ax.slot * 0.35 + j * bw_ - 12, ax.yv(v) - 16, bw_ + 24, 14, f"{v:.1f}%", size=9, bold=True,
+             color=MOSS if j == 0 else HANA_DARK, align=PP_ALIGN.CENTER, en=True)
+i = len(same) - 1
+text(s, ax.x(i) - ax.slot * 0.35 - 12, ax.yv(same[i]) - 16, bw_ + 24, 14, f"{same[i]:.1f}%", size=9, bold=True,
+     align=PP_ALIGN.CENTER, en=True)
+# 11月コホートの翌月は途中（12月）
+text(s, ax.x(len(same) - 1) - 2, ax.yv(0) - 30, 60, 28, ["翌月は", "観測中"], size=8, color=MUTED, spacing=1.1)
+vline(s, 700, 160, 390)
+kpi_table(s, 724, 160, 348, ["コホート", "昨年11月", "今年10月", "今年11月"], [
+    ["新規購入者数", f"{c_ly[1]}", f"{c_oct[1]}", f"{c_nov[1]}"],
+    ["当月内リピート率", f"{c_ly[2]:.1f}%", f"{c_oct[2]:.1f}%", f"{c_nov[2]:.1f}%"],
+    ["1ヶ月後リピート率", f"{c_ly[3]:.1f}%", f"{c_oct[3]:.1f}%", "観測中"],
+    ["30日以内F2率", f"{c_ly[4]:.1f}%", f"{c_oct[4]:.1f}%", "観測中"],
+    ["F2到達率（累計）", f"{c_ly[5]:.1f}%", f"{c_oct[5]:.1f}%", "観測中"],
+], col_w=[138, 70, 70, 70], bold_rows=(1, 2), row_h=38)
+text(s, 724, 392, 348, 150, [
+    "昨年11月に初めて買った人は、当月内に2回目を買うのが4%、翌月に買うのが6%だった。",
+    "今年8月以降のコホートは当月内10〜14%、翌月13〜17%で、初回から定着するまでの速さが2〜3倍になっている。",
+], size=12.5, color=SECONDARY, spacing=1.45)
+text(s, 56, 586, 1016, 100, [
+    f"当月内リピート率は昨年11月{c_ly[2]:.1f}% → 今年10月{c_oct[2]:.1f}%（{times(c_ly[2], c_oct[2])}）、翌月のリピート率は{c_ly[3]:.1f}% → {c_oct[3]:.1f}%（{times(c_ly[3], c_oct[3])}）。",
+    f"最終的に2回目まで到達する割合（F2到達率）も{c_ly[5]:.0f}% → {c_oct[5]:.0f}%に上がり、新規を増やすほどリピートが積み上がる構造になっている。",
+    "11月コホートの翌月（12月）は観測途中のため、来月の資料で確定値を報告する。",
+], size=15, bold=True, spacing=1.5)
+footnote(s, "※ 生花の初回購入月コホート。注文日ベース・12/6時点。当月内＝初回月に2回以上購入した人の割合、1ヶ月後＝翌月に1回以上購入した人の割合。"
+            "分割注文（-A/-B）は1注文に名寄せ。出典：コホート分析_生花_20261206")
+
 # ---------------------------------------------------------------- 5. イネイブラー 案件
 s = page(f"イネイブラー：11月は予算比{ENABLER_NOV['budget_rate']:.0f}%、生花3件が開始")
 text(s, 56, 104, 1016, 36,
