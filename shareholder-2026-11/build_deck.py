@@ -11,11 +11,13 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SKILL = sorted(glob.glob(os.path.expanduser("~/.claude/skills/synced/*/domuz-deck/scripts")))
+SKILL = sorted(glob.glob(os.path.expanduser("~/.claude/skills/synced/*/domuz-deck/scripts"))
+               + glob.glob(os.path.expanduser("~/.claude/plugins/synced/*/domuz-deck/skills/domuz-deck/scripts")))
 sys.path.insert(0, os.environ.get("DECK_LIB", SKILL[-1] if SKILL else HERE))
 sys.path.insert(0, HERE)
 from deck_lib import *  # noqa: E402,F401
 from deck_lib import _set_font, _drop_style  # noqa: E402
+from pptx.enum.dml import MSO_PATTERN  # noqa: E402
 from data_nov import *  # noqa: E402,F401
 
 use_theme("domuz")
@@ -53,7 +55,7 @@ def arrow(s, x1, y1, x2, y2, color=MOSS, weight=1.25, dash=False):
 def bullets(s, x, y, w, items, size=15, gap=10, color=None, line_h=None):
     """■ 付きの箇条書き。長い行は自動で折り返す（高さは文字数から見積もる）。"""
     color = color or T.accent
-    cw = int(w / (size * 1.0))  # 1行に入る全角文字数の目安
+    cw = max(1, int((w - 16) / (size * 1.12)))  # 1行に入る全角文字数の目安（字間ぶん控えめに）
     for it in items:
         vis = sum(1.0 if ord(ch) > 0x7F else 0.55 for ch in it)
         n = max(1, int(vis / cw) + 1)
@@ -62,6 +64,32 @@ def bullets(s, x, y, w, items, size=15, gap=10, color=None, line_h=None):
         text(s, x + 16, y, w - 16, h * n, it, size=size, spacing=1.45)
         y += h * n + gap
     return y
+
+
+def hatched(s, x, y, w, h, color, line=None):
+    """斜線の網掛け（観測中・見込みの棒に使う）。"""
+    sh = rect(s, x, y, w, h, WHITE, line=line, dash=True, weight=1.0)
+    sh.fill.patterned()
+    sh.fill.pattern = MSO_PATTERN.WIDE_UPWARD_DIAGONAL
+    sh.fill.fore_color.rgb = color
+    sh.fill.back_color.rgb = WHITE
+    return sh
+
+
+def topic_columns(s, cols, y0=160, gap=28, head_size=19, body_size=13.5):
+    """3列のトピック。cols: [(見出し, 色, [本文...], 補足 or None)]。"""
+    n = len(cols)
+    cw_ = (1016 - gap * (n - 1)) / n
+    for i, (head, col, items, note) in enumerate(cols):
+        x = 56 + i * (cw_ + gap)
+        rect(s, x, y0, cw_, 5, col)
+        rect(s, x, y0 + 20, 26, 26, col, shape=MSO_SHAPE.OVAL)
+        text(s, x, y0 + 20, 26, 26, str(i + 1), size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER,
+             anchor=MSO_ANCHOR.MIDDLE, en=True, spacing=1.0)
+        text(s, x + 36, y0 + 14, cw_ - 36, 60, head, size=head_size, bold=True, spacing=1.25)
+        yy = bullets(s, x, y0 + 86, cw_, items, size=body_size, gap=10, color=col)
+        if note:
+            text(s, x, yy + 6, cw_, 60, note, size=11.5, color=MUTED, spacing=1.4)
 
 
 def pct(a, b):
@@ -94,8 +122,9 @@ af_o, af_n = AF["2026-10"], AF["2026-11"]
 af_net_o = (af_o["mp"] - AF_AD["2026-10"]) / 1e6
 af_net_n = (af_n["mp"] - AF_AD["2026-11"]) / 1e6
 h_ly, h_now = HANA_MONTHLY[0], HANA_MONTHLY[-1]
-h_ly_rate = h_ly[2] / (h_ly[1] + h_ly[2]) * 100
-h_now_rate = h_now[2] / (h_now[1] + h_now[2]) * 100
+rc_ly, rc_now = HANA_REPEAT_CUST["2025-11"], HANA_REPEAT_CUST["2026-11"]   # 2回目以降購入者
+rc_ly_rate = rc_ly / (h_ly[1] + rc_ly) * 100
+rc_now_rate = rc_now / (h_now[1] + rc_now) * 100
 
 s = page("11月の事業進捗", "試算表ベース　※税抜・暫定数字")
 
@@ -118,9 +147,9 @@ kpi_block(576, "限界利益", M_NOW, M_LY, M_NOW)
 hline(s, 56, 372, 1016)
 
 TOPICS = [
-    (f"ハナイチ（生花）は注文{h_now[1] + h_now[2]}件・リピート率{h_now_rate:.0f}%。粗利率の改善が課題",
+    (f"ハナイチは注文{h_now[1] + h_now[2]}件・2回目以降購入者{rc_now}人（{times(rc_ly, rc_now)}）。粗利率の改善が課題",
      [f"注文は昨年11月{h_ly[1] + h_ly[2]}件 → 今年{h_now[1] + h_now[2]}件（{times(h_ly[1] + h_ly[2], h_now[1] + h_now[2])}）、"
-      f"リピート注文は{h_ly[2]}件 → {h_now[2]}件（率{h_ly_rate:.0f}%→{h_now_rate:.0f}%）、生花を含む注文の売上は"
+      f"2回目以降購入者は{rc_ly}人 → {rc_now}人（{times(rc_ly, rc_now)}）、生花を含む注文の売上は"
       f"{HANA_FLOWER_SALES['2025-11'] / 1e6:.1f} → {HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}百万円。",
       f"一方で粗利率は{HANA_GP_RATE_NOV:.0f}%台と低く、売上構成に占める比率が上がったことと、賞味期限のある商材の棚卸在庫の一括償却が、"
       "11月のボトムラインを押し下げました。仕入・ロス・OPの見直しで粗利率を上げにいきます。"]),
@@ -147,91 +176,122 @@ for head, body in TOPICS:
     y += 12
 
 # ---------------------------------------------------------------- 3. AF
+af_s = AF["2026-09"]
+af_net_s = (af_s["mp"] - AF_AD["2026-09"]) / 1e6
 s = page(f"AF：売上は前月比{pct(af_o['sales'], af_n['sales'])[:-3]}%、件数{pct(af_o['orders'], af_n['orders'])[:-3]}%",
          accent=FLOWER)
 message(s, f"広告費込み限界利益は{af_net_n:.1f}百万円（前月比{pct(af_net_o, af_net_n)}）。広告費を積んで件数を取りにいった月")
-rate_o, rate_n = af_o["mp"] / af_o["sales"] * 100, af_n["mp"] / af_n["sales"] * 100
-nrate_o, nrate_n = af_net_o * 1e6 / af_o["sales"] * 100, af_net_n * 1e6 / af_n["sales"] * 100
-kpi_table(s, 56, 160, 470, ["AF 自社EC", "10月", "11月", "前月比"], [
-    ["売上（百万円）", f"{af_o['sales'] / 1e6:.1f}", f"{af_n['sales'] / 1e6:.1f}", pct(af_o["sales"], af_n["sales"])],
-    ["注文数", f"{af_o['orders']:,}", f"{af_n['orders']:,}", pct(af_o["orders"], af_n["orders"])],
-    ["客単価", f"{af_o['aov']:,}円", f"{af_n['aov']:,}円", pct(af_o["aov"], af_n["aov"])],
-    ["広告費（百万円）", f"{AF_AD['2026-10'] / 1e6:.1f}", f"{AF_AD['2026-11'] / 1e6:.1f}", pct(AF_AD["2026-10"], AF_AD["2026-11"])],
-    ["限界利益", f"{af_o['mp'] / 1e6:.1f}", f"{af_n['mp'] / 1e6:.1f}", pct(af_o["mp"], af_n["mp"])],
-    ["　限界利益率", f"{rate_o:.0f}%", f"{rate_n:.0f}%", pt_(rate_o, rate_n)],
-    ["広告費込み限界利益", f"{af_net_o:.1f}", f"{af_net_n:.1f}", pct(af_net_o, af_net_n)],
-    ["　同率", f"{nrate_o:.0f}%", f"{nrate_n:.0f}%", pt_(nrate_o, nrate_n)],
-], col_w=[200, 90, 90, 90], bold_rows=(6,), row_h=36)
-vline(s, 548, 160, 460)
-rect(s, 572, 160, 500, 5, FLOWER)
-text(s, 572, 182, 500, 30, "11月に行ったこと", size=19, bold=True)
-bullets(s, 572, 222, 500, [
+rate_s, rate_o, rate_n = (AF[k]["mp"] / AF[k]["sales"] * 100 for k in ("2026-09", "2026-10", "2026-11"))
+nrate_s, nrate_o, nrate_n = (v * 1e6 / AF[k]["sales"] * 100 for v, k in ((af_net_s, "2026-09"), (af_net_o, "2026-10"), (af_net_n, "2026-11")))
+kpi_table(s, 56, 160, 500, ["AF 自社EC", "9月", "10月", "11月", "前月比"], [
+    ["売上（百万円）", f"{af_s['sales'] / 1e6:.1f}", f"{af_o['sales'] / 1e6:.1f}", f"{af_n['sales'] / 1e6:.1f}", pct(af_o["sales"], af_n["sales"])],
+    ["注文数", f"{af_s['orders']:,}", f"{af_o['orders']:,}", f"{af_n['orders']:,}", pct(af_o["orders"], af_n["orders"])],
+    ["客単価", f"{af_s['aov']:,}円", f"{af_o['aov']:,}円", f"{af_n['aov']:,}円", pct(af_o["aov"], af_n["aov"])],
+    ["広告費（百万円）", f"{AF_AD['2026-09'] / 1e6:.1f}", f"{AF_AD['2026-10'] / 1e6:.1f}", f"{AF_AD['2026-11'] / 1e6:.1f}", pct(AF_AD["2026-10"], AF_AD["2026-11"])],
+    ["限界利益", f"{af_s['mp'] / 1e6:.1f}", f"{af_o['mp'] / 1e6:.1f}", f"{af_n['mp'] / 1e6:.1f}", pct(af_o["mp"], af_n["mp"])],
+    ["　限界利益率", f"{rate_s:.0f}%", f"{rate_o:.0f}%", f"{rate_n:.0f}%", pt_(rate_o, rate_n)],
+    ["広告費込み限界利益", f"{af_net_s:.1f}", f"{af_net_o:.1f}", f"{af_net_n:.1f}", pct(af_net_o, af_net_n)],
+    ["　同率", f"{nrate_s:.0f}%", f"{nrate_o:.0f}%", f"{nrate_n:.0f}%", pt_(nrate_o, nrate_n)],
+], col_w=[176, 76, 76, 76, 96], bold_rows=(6,), row_h=36)
+vline(s, 572, 160, 460)
+rect(s, 596, 160, 476, 5, FLOWER)
+text(s, 596, 182, 476, 30, "11月に行ったこと", size=18, bold=True)
+y = bullets(s, 596, 218, 476, [
     "10/16の値下げ（8商品群を10〜20%）を継続し、効果を検証。件数は2か月連続で2桁成長",
     "商品写真の差し替えと商品ページ改善のテストを継続",
-    "ステップメール（購入後CRM）の見直し",
     "クリスマスに向けてギフティ様×スターバックス企画を準備",
     f"広告費は{AF_AD['2026-10'] / 1e6:.1f} → {AF_AD['2026-11'] / 1e6:.1f}百万円に増額（限界利益率は{rate_o:.0f}→{rate_n:.0f}%）",
-], size=14, color=FLOWER)
+], size=13, gap=7, color=FLOWER)
+text(s, 596, y + 6, 476, 26, "オペレーションの改善", size=15, bold=True, color=FLOWER)
+bullets(s, 596, y + 36, 476, [
+    "商品オプションの設定方法を変更。花束・スタンド花・胡蝶蘭はボタンを押した時点でカートに入れ、オプションはシートで後から足す形に",
+    "ステップメール（購入後CRM）を植物・花それぞれで再設計し、配信を進めた",
+    "Amazonで生花の販売を開始、生花の即日発送数を現場のQRから調整できる運用に",
+], size=13, gap=7, color=FLOWER)
 text(s, 56, 650, 1016, 90, [
     "件数は伸びたが、広告費の増加と限界利益率の低下で広告費込み限界利益は前月を下回った。",
     "12月はクリスマス・年末、1月は成人の日で、価格・写真の適正化とCRMで広告費込み限界利益率を戻していく。",
 ], size=16, bold=True, spacing=1.5)
-footnote(s, "※ AF自社EC（モールは含まない）、注文日ベース・税抜・送料込み。客単価は税抜。広告費は配信日ベースの花カテゴリ（管理画面）")
+footnote(s, "※ AF自社EC（モールは含まない）、注文日ベース・税抜・送料込み。客単価は税抜。広告費は配信日ベースの花カテゴリ（管理画面）。前月比は10月→11月")
+
+# ---------------------------------------------------------------- 3b. AF トピック
+s = page("AF：スタンド花の導線変更と、クリスマス・成人式企画", accent=FLOWER)
+message(s, "法人需要の大きいスタンド花は迷わず買える導線に。12月・1月の季節需要は専用商品と特集で取りにいく")
+topic_columns(s, [
+    ("スタンド花の購入導線（UI）を変更", FLOWER, [
+        "発送希望日が未選択のままカートに進んだときのポップアップ警告をやめ、赤字の案内を出して入力欄まで自動で移動する形に",
+        "花束・スタンド花・胡蝶蘭のオプション（立札・札名など）をシート形式に変更。ボタンを押した時点でカートに入り、オプションは後から足せる",
+        "開店祝いページを「種類」と「予算（〜1万／〜1.5万／〜2万／〜3万円）」から探せる構成に",
+        "イベント会社など複数本をまとめて贈る法人向けに「スタンド花おまとめ」の受付を開始",
+    ], "※ 制作はハナイチの小売店ネットワークへの外注を12月から開始（次ページ以降）"),
+    ("クリスマス向け", FLOWER, [
+        "クリスマス特集ページとコレクションを11月上旬に公開し、商品ページにも季節演出を追加",
+        "バラ特集への導線バナー、クリスマス向けメルマガ配信で既存顧客に訴求",
+        "ギフティ様×スターバックス企画をクリスマスに合わせて準備",
+    ], "※ 12月のAF売上は前年を上回るペース（12/13時点）"),
+    ("成人式向け", FLOWER, [
+        f"振袖の色に合わせて選べる5色×2サイズの「フラワーバルーンブーケ」を{SEIJIN_BOUQUET['start']}に発売。"
+        f"「20」の数字バルーンをオプションで追加できる",
+        f"発売2週間（{SEIJIN_BOUQUET['asof']}時点）で{SEIJIN_BOUQUET['orders']}件・{SEIJIN_BOUQUET['sales'] / 1e3:.0f}千円を受注",
+        "成人の日特集ページを検索対応で作り直し（タイトル・FAQ・商品のパンくず）。検索は成人の日前週がピーク",
+        "バルーンは約200個分の資材を確保。花材はハナイチと共同仕入れを検討",
+    ], "※ 2027年の成人の日は1月11日（月・祝）"),
+])
+footnote(s, "※ 購入導線の変更は11〜12月に順次リリース。成人式ブーケの受注は注文通知ベース（税込・送料等を含む、キャンセル未反映）")
 
 # ---------------------------------------------------------------- 4. ハナイチ
-s = page(f"ハナイチ：リピート率{h_ly_rate:.0f}%→{h_now_rate:.0f}%、注文は{times(h_ly[1] + h_ly[2], h_now[1] + h_now[2])}",
-         accent=HANA)
-message(s, f"11月は注文{h_now[1] + h_now[2]}件・リピート{h_now[2]}件（率{h_now_rate:.0f}%、昨年{h_ly_rate:.0f}%）。"
+s = page(f"ハナイチ：2回目以降購入者は{rc_ly}人→{rc_now}人（{times(rc_ly, rc_now)}）", accent=HANA)
+message(s, f"11月は購入者{h_now[3]}人（新規{h_now[1]}・2回目以降{rc_now}）。"
            f"生花を含む注文の売上は{times(HANA_FLOWER_SALES['2025-11'], HANA_FLOWER_SALES['2026-11'])}の{HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}百万円")
-text(s, 56, 160, 480, 24, "注文数（新規・リピート）とリピート率　2025年11月〜", size=13, bold=True, color=SECONDARY)
-legend(s, 56, 186, [("新規", HANA_LIGHT), ("リピート", HANA)])
-legend(s, 200, 186, [("リピート率（右軸）", HANA_DARK)], line=True)
+text(s, 56, 160, 480, 24, "購入者数（新規・2回目以降）と2回目以降の割合　2025年11月〜", size=13, bold=True, color=SECONDARY)
+legend(s, 56, 186, [("新規購入者", HANA_LIGHT), ("2回目以降購入者", HANA)])
+legend(s, 250, 186, [("2回目以降の割合（右軸）", HANA_DARK)], line=True)
 labels = []
 for ym, *_ in HANA_MONTHLY:
     yy, mm = ym.split("-")
-    labels.append(f"{yy[2:]}年\n{int(mm)}月" if mm in ("11", "01") and ym in ("2025-11", "2026-01") else f"{int(mm)}月")
+    labels.append(f"{yy[2:]}年\n{int(mm)}月" if ym in ("2025-11", "2026-01") else f"{int(mm)}月")
 first = [r[1] for r in HANA_MONTHLY]
-rep = [r[2] for r in HANA_MONTHLY]
-tot = [a + b for a, b in zip(first, rep)]
-rate = [b / t * 100 for b, t in zip(rep, tot)]
-ax = bar_chart(s, 40, 212, 500, 330, labels, [("新規", first), ("リピート", rep)], stacked=True,
-               colors=[HANA_LIGHT, HANA], vmax=1000, ticks=(0, 200, 400, 600))
+repc = [HANA_REPEAT_CUST[r[0]] for r in HANA_MONTHLY]
+tot = [a + b for a, b in zip(first, repc)]
+rate = [b / t * 100 for b, t in zip(repc, tot)]
+ax = bar_chart(s, 40, 212, 500, 330, labels, [("新規", first), ("2回目以降", repc)], stacked=True,
+               colors=[HANA_LIGHT, HANA], vmax=1100, ticks=(0, 200, 400, 600))
 for i in (0, len(tot) - 1):
-    text(s, ax.x(i) - 30, ax.yv(tot[i]) - 18, 60, 16, f"{tot[i]}", size=10, bold=True, align=PP_ALIGN.CENTER, en=True)
-ry = ax.yv2(62)
+    text(s, ax.x(i) - 30, ax.yv(tot[i]) - 18, 60, 16, f"{repc[i]}人", size=10, bold=True, color=HANA_DARK, align=PP_ALIGN.CENTER, en=True)
+ry = ax.yv2(50)
 polyline(s, [(ax.x(i), ry(rate[i])) for i in range(len(rate))], HANA_DARK, 2.0)
 for i in (0, 5, len(rate) - 1):
-    text(s, ax.x(i) - 30, ry(rate[i]) - 22, 60, 16, f"{rate[i]:.0f}%", size=10, bold=True, color=HANA_DARK,
-         align=PP_ALIGN.CENTER, en=True)
+    last = i == len(rate) - 1
+    text(s, ax.x(i) - (6 if last else 30), ry(rate[i]) - (8 if last else 22), 60, 16, f"{rate[i]:.0f}%", size=10, bold=True,
+         color=HANA_DARK, align=PP_ALIGN.LEFT if last else PP_ALIGN.CENTER, en=True)
 vline(s, 560, 160, 390)
 kpi_table(s, 584, 160, 488, ["", "昨年11月", "今年11月", "昨年対比"], [
     ["売上（生花を含む注文）", f"{HANA_FLOWER_SALES['2025-11'] / 1e6:.1f}", f"{HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}",
      times(HANA_FLOWER_SALES["2025-11"], HANA_FLOWER_SALES["2026-11"])],
     ["売上（全体）", f"{h_ly[4] / 1e6:.1f}", f"{h_now[4] / 1e6:.1f}", times(h_ly[4], h_now[4])],
     ["注文数", f"{h_ly[1] + h_ly[2]}", f"{h_now[1] + h_now[2]}", times(h_ly[1] + h_ly[2], h_now[1] + h_now[2])],
-    ["購入顧客数", f"{h_ly[3]}", f"{h_now[3]}", times(h_ly[3], h_now[3])],
-    ["新規注文数", f"{h_ly[1]}", f"{h_now[1]}", times(h_ly[1], h_now[1])],
-    ["リピート注文数", f"{h_ly[2]}", f"{h_now[2]}", times(h_ly[2], h_now[2])],
-    ["リピート率", f"{h_ly_rate:.1f}%", f"{h_now_rate:.1f}%", pt_(h_ly_rate, h_now_rate)],
+    ["購入者数", f"{h_ly[3]}", f"{h_now[3]}", times(h_ly[3], h_now[3])],
+    ["　新規購入者", f"{h_ly[1]}", f"{h_now[1]}", times(h_ly[1], h_now[1])],
+    ["　2回目以降購入者", f"{rc_ly}", f"{rc_now}", times(rc_ly, rc_now)],
+    ["2回目以降の割合", f"{rc_ly_rate:.1f}%", f"{rc_now_rate:.1f}%", pt_(rc_ly_rate, rc_now_rate)],
     ["粗利率（11月）", "—", f"{HANA_GP_RATE_NOV:.1f}%", "—"],
 ], col_w=[218, 90, 90, 90], bold_rows=(5,), row_h=38)
 text(s, 56, 586, 1016, 120, [
-    f"リピート注文は昨年11月{h_ly[2]}件 → {h_now[2]}件（{times(h_ly[2], h_now[2])}）。率{h_ly_rate:.0f}%→{h_now_rate:.0f}%で、新規に頼らず積み上がる構造が続いている。",
-    f"新規も{h_ly[1]}件 → {h_now[1]}件（{times(h_ly[1], h_now[1])}）で、11/9の体制組み替え後は発送上限に当たらずに受けられている。",
+    f"2回目以降購入者は昨年11月{rc_ly}人 → {rc_now}人（{times(rc_ly, rc_now)}）。購入者に占める割合も{rc_ly_rate:.0f}%→{rc_now_rate:.0f}%で、新規に頼らず積み上がる構造が続いている。",
+    f"新規購入者も{h_ly[1]}人 → {h_now[1]}人（{times(h_ly[1], h_now[1])}）で、11/9の体制組み替え後は発送上限に当たらずに受けられている。",
     f"一方で粗利率は{HANA_GP_RATE_NOV:.0f}%台にとどまり、仕入（海外産比率）・ロス・OP効率の見直しで利益率の改善に取り組む。",
 ], size=15, bold=True, spacing=1.5)
-footnote(s, "※ 注文数・顧客数・リピートは全カテゴリ（管理画面、注文日ベース）。売上は税抜。「生花を含む注文」はMarketing Master。"
-            "10月資料は生花のみの集計のため、同じ月でも数値は一致しない")
+footnote(s, "※ 購入者数は全カテゴリ（管理画面、注文日ベース）。2回目以降購入者＝その月に2回目以降の注文をした人。同じ月に初回と2回目を買った人は両方に数える。"
+            "売上は税抜。「生花を含む注文」はMarketing Master。10月資料は生花のみの集計のため数値は一致しない")
 
 # ---------------------------------------------------------------- 4b. ハナイチ コホート
 c_ly = HANA_COHORT[0]       # 2025-11 コホート
 c_oct = HANA_COHORT[-2]     # 2026-10 コホート（翌月まで観測済みの直近）
 c_nov = HANA_COHORT[-1]     # 2026-11 コホート（翌月は観測途中）
-s = page(f"ハナイチ：当月内リピート{c_ly[2]:.0f}%→{c_oct[2]:.0f}%、翌月{c_ly[3]:.0f}%→{c_oct[3]:.0f}%",
-         accent=HANA)
-message(s, f"初回購入月ごとのコホート。昨年11月（{c_ly[1]}人）と今年10月（{c_oct[1]}人）で当月内{times(c_ly[2], c_oct[2])}・翌月{times(c_ly[3], c_oct[3])}")
-text(s, 56, 160, 600, 24, "初回購入月コホート別のリピート率と新規購入者数　2026年4月〜11月", size=13, bold=True, color=SECONDARY)
-legend(s, 56, 186, [("当月内リピート率（初回月に2回以上）", HANA_LIGHT), ("1ヶ月後リピート率（翌月に1回以上）", HANA)])
+s = page(f"ハナイチ：新規購入者の当月内リピートは{c_ly[2]:.0f}%→{c_oct[2]:.0f}%", accent=HANA)
+message(s, f"翌月リピートも{c_ly[3]:.0f}%→{c_oct[3]:.0f}%。昨年11月と今年10月の新規購入者で当月内{times(c_ly[2], c_oct[2])}・翌月{times(c_ly[3], c_oct[3])}")
+text(s, 56, 160, 640, 24, "新規購入者（初回購入月コホート）のリピート率と人数　2026年4月〜11月", size=13, bold=True, color=SECONDARY)
+legend(s, 56, 186, [("当月内リピート率（初回月に2回以上買った人）", HANA_LIGHT), ("翌月リピート率（翌月に1回以上買った人）", HANA)])
 legend(s, 56, 204, [("新規購入者数（右軸）", HANA_DARK)], line=True)
 C = [r for r in HANA_COHORT if r[0] >= "2026-04"]
 c_labels = []
@@ -239,10 +299,11 @@ for ym, *_ in C:
     yy, mm = ym.split("-")
     c_labels.append(f"{yy[2:]}年\n{int(mm)}月" if ym == C[0][0] else f"{int(mm)}月")
 same = [r[2] for r in C]
-nxt = [r[3] for r in C[:-1]] + [0.0]  # 11月コホートの翌月（12月）は観測途中なので棒を描かない
+NOV_NEXT_EST = 18.0  # 11月コホートの翌月（12月）は観測途中。見込み18%を網掛けで示す
+nxt = [r[3] for r in C[:-1]] + [0.0]  # 11月コホートの翌月は実線の棒を描かず、下で網掛けを描く
 new_n = [r[1] for r in C]
 # 棒は vmax を広げて上を空け、新規購入者数の線はその帯に収める
-ax = bar_chart(s, 40, 226, 640, 316, c_labels, [("当月内", same), ("1ヶ月後", nxt)], colors=[HANA_LIGHT, HANA],
+ax = bar_chart(s, 40, 226, 640, 316, c_labels, [("当月内", same), ("翌月", nxt)], colors=[HANA_LIGHT, HANA],
                vmax=30, ticks=(0, 5, 10, 15))
 bw_ = ax.slot * 0.7 / 2
 for i in range(len(same)):
@@ -252,7 +313,10 @@ for i in range(len(same)):
         text(s, ax.x(i) - ax.slot * 0.35 + j * bw_ - 12, ax.yv(v) - 15, bw_ + 24, 14, f"{v:.1f}%", size=8.5, bold=True,
              color=MOSS if j == 0 else HANA_DARK, align=PP_ALIGN.CENTER, en=True)
 i = len(same) - 1
-text(s, ax.x(i) + 2, ax.yv(0) - 28, 60, 28, ["翌月は", "観測中"], size=8, color=MUTED, spacing=1.1)
+hx = ax.x(i) - ax.slot * 0.35 + bw_
+hatched(s, hx, ax.yv(NOV_NEXT_EST), bw_ - 3, ax.base - ax.yv(NOV_NEXT_EST), HANA, line=HANA_DARK)
+text(s, hx - 14, ax.yv(NOV_NEXT_EST) - 30, bw_ + 28, 30, [f"{NOV_NEXT_EST:.0f}%", "観測中"], size=8.5, bold=True, color=HANA_DARK,
+     align=PP_ALIGN.CENTER, spacing=1.1)
 NMAX = 400
 ny = lambda v: ax.base - (ax.base - ax.top) * (0.60 + 0.36 * v / NMAX)
 polyline(s, [(ax.x(i), ny(new_n[i])) for i in range(len(new_n))], HANA_DARK, 2.0)
@@ -260,24 +324,47 @@ for i, v in enumerate(new_n):
     rect(s, ax.x(i) - 3, ny(v) - 3, 6, 6, HANA_DARK, shape=MSO_SHAPE.OVAL)
     text(s, ax.x(i) - 30, ny(v) - 20, 60, 14, f"{v}人", size=9, bold=True, color=HANA_DARK, align=PP_ALIGN.CENTER, en=True)
 vline(s, 700, 160, 390)
-kpi_table(s, 724, 160, 348, ["コホート", "昨年11月", "今年10月", "今年11月"], [
-    ["新規購入者数", f"{c_ly[1]}", f"{c_oct[1]}", f"{c_nov[1]}"],
+kpi_table(s, 724, 160, 348, ["新規購入者", "昨年11月", "今年10月", "今年11月"], [
+    ["人数", f"{c_ly[1]}", f"{c_oct[1]}", f"{c_nov[1]}"],
     ["当月内リピート率", f"{c_ly[2]:.1f}%", f"{c_oct[2]:.1f}%", f"{c_nov[2]:.1f}%"],
-    ["1ヶ月後リピート率", f"{c_ly[3]:.1f}%", f"{c_oct[3]:.1f}%", "観測中"],
+    ["翌月リピート率", f"{c_ly[3]:.1f}%", f"{c_oct[3]:.1f}%", "観測中"],
     ["30日以内F2率", f"{c_ly[4]:.1f}%", f"{c_oct[4]:.1f}%", "観測中"],
     ["F2到達率（累計）", f"{c_ly[5]:.1f}%", f"{c_oct[5]:.1f}%", "観測中"],
 ], col_w=[138, 70, 70, 70], bold_rows=(1, 2), row_h=38)
 text(s, 724, 392, 348, 150, [
-    "昨年11月に初めて買った人は、当月内に2回目を買うのが4%、翌月に買うのが6%だった。",
-    "今年8月以降のコホートは当月内10〜14%、翌月13〜17%で、初回から定着するまでの速さが2〜3倍になっている。",
+    "昨年11月に初めて買った新規購入者は、当月内に2回目を買った人が4%、翌月に買った人が6%だった。",
+    "今年8月以降の新規購入者は当月内10〜14%、翌月13〜17%で、初回から定着するまでの速さが2〜3倍になっている。",
 ], size=12.5, color=SECONDARY, spacing=1.45)
 text(s, 56, 586, 1016, 100, [
-    f"当月内リピート率は昨年11月{c_ly[2]:.1f}% → 今年10月{c_oct[2]:.1f}%（{times(c_ly[2], c_oct[2])}）、翌月のリピート率は{c_ly[3]:.1f}% → {c_oct[3]:.1f}%（{times(c_ly[3], c_oct[3])}）。",
+    f"新規購入者の当月内リピート率は昨年11月{c_ly[2]:.1f}% → 今年10月{c_oct[2]:.1f}%（{times(c_ly[2], c_oct[2])}）、翌月リピート率は{c_ly[3]:.1f}% → {c_oct[3]:.1f}%（{times(c_ly[3], c_oct[3])}）。",
     f"最終的に2回目まで到達する割合（F2到達率）も{c_ly[5]:.0f}% → {c_oct[5]:.0f}%に上がり、新規を増やすほどリピートが積み上がる構造になっている。",
-    "11月コホートの翌月（12月）は観測途中のため、来月の資料で確定値を報告する。",
+    f"11月の新規購入者（{c_nov[1]}人）の翌月リピートは観測途中（網掛けは{NOV_NEXT_EST:.0f}%の見込み）。来月の資料で確定値を報告する。",
 ], size=15, bold=True, spacing=1.5)
-footnote(s, "※ 生花の初回購入月コホート。注文日ベース・12/6時点。当月内＝初回月に2回以上購入した人の割合、1ヶ月後＝翌月に1回以上購入した人の割合。"
+footnote(s, "※ 生花の初回購入月コホート。注文日ベース・12/6時点。当月内＝初回月に2回以上購入した人の割合、翌月＝翌月に1回以上購入した人の割合。"
             "分割注文（-A/-B）は1注文に名寄せ。出典：コホート分析_生花_20261206")
+
+# ---------------------------------------------------------------- 4c. ハナイチ トピック
+s = page("ハナイチ：アプリ・スタンド花の制作委託・教室支援", accent=HANA)
+message(s, "毎週仕入れる顧客との接点を広げ、仕入れサイトから花き業界のプラットフォームへ")
+topic_columns(s, [
+    ("ハナイチのアプリをリリース", HANA_DARK, [
+        "iOS・Androidのアプリが審査を通過し、12月中にリリース。スマホから毎週の仕入れを完結でき、タイムセールや入荷をプッシュ通知で届けられる",
+        f"リリース記念キャンペーンとして、生花を1回以上購入した{HANA_APP_CAMPAIGN['targets']:,}人を対象に、"
+        f"アプリ初注文クーポン（{HANA_APP_CAMPAIGN['coupon']}）をリリース日〜{HANA_APP_CAMPAIGN['until']}で配布",
+        "アプリ経由の注文を区別して計測し、Web→アプリの移行と注文頻度の変化を追う",
+    ], None),
+    ("スタンド花の注文を小売店へ本格的に流す", HANA_DARK, [
+        "アンドフラワーで受けるスタンド花・お祝い花の制作を、ハナイチの顧客である全国の花屋（小売店）に本格的に委託し始める",
+        "自社拠点の制作負荷を下げ、お届け地域と即日対応の幅を広げる。小売店には花材の仕入れに加えて制作の仕事が入る",
+        "仕入れ（ハナイチ）と制作委託（スタンド花）の両方で小売店とつながり、取引の頻度と単価を上げる",
+    ], "※ 12月から花拠点の体制見直しと合わせて外注を開始"),
+    ("教室が生徒を募集できるサイトを作れる機能", HANA_DARK, [
+        "ハナイチの顧客には華道・フラワーアレンジ教室の先生が多く、レッスンの花材として毎週仕入れている",
+        "教室自体が生徒を募集できるサイト（レッスン紹介・申込ページ）を、ハナイチ上で作れる機能を開発する",
+        "教室の集客を支援することで仕入れ量と定着率を上げ、将来は生徒側の花材購入にもつなげる",
+    ], "※ 仕様・時期は検討中"),
+])
+footnote(s, "※ アプリのリリース日は公開手続きの完了後に確定。キャンペーンの対象者数は12/9時点")
 
 # ---------------------------------------------------------------- 5. イネイブラー 案件
 s = page(f"イネイブラー：11月は予算比{ENABLER_NOV['budget_rate']:.0f}%、生花3件が開始")
