@@ -110,3 +110,11 @@ AF_MONTHLY = [
 EC_REPEAT_SHARE = {"2026-09": 42.6, "2026-10": 36.9, "2026-11": 36.2}
 # AND FLOWER の顧客接点の規模（万人）。出典：giftee_2026-11 資料（イネイブラー商品を自社ECでも販売）
 AF_REACH = dict(line_mail=43.5, sns=32.1)
+
+# ---- 座組ページ：1件あたりの粗利の比較（試算）
+# ① 出荷代行の料金と原価は【社内共有】事業計画_イネイブラー事業（1HEinR17fZLQztLs6QLXo4FIgRJhZilCEPUuT2o-VDZw）
+#    【月次】売上高・【月次】売上原価の高付加価値3PLの前提（発送作業費800円＋資材費100円、原価率95%、
+#    保管料3,300円/パレット/月に対し賃料原価1,825円）
+# ② 消化仕入れは Notion「WABARA_261120に確認したいこと」の条件（上代2,500円・掛率65%・梱包出荷費300円）を例にした
+FF_FEE = dict(ship=800, material=100, cost_rate=0.95, pallet_fee=3_300, pallet_cost=1_825)
+SHOKA_EX = dict(price=2_500, rate=0.65, rate_alt=0.60, pack=300)
