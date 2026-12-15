@@ -421,12 +421,12 @@ topic_columns(s, [
 footnote(s, "※ アプリのリリース日は公開手続きの完了後に確定。キャンペーンの対象者数は12/9時点")
 
 # ---------------------------------------------------------------- 5. イネイブラー 案件
-s = page(f"イネイブラー：11月は予算比{ENABLER_NOV['budget_rate']:.0f}%、生花3件が開始")
+s = page(f"イネイブラー：生花3件が開始、進行中{ENABLER_ACTIVE}件")
 text(s, 56, 104, 1016, 36,
-     f"進行中{ENABLER_ACTIVE}件（商談・交渉{ENABLER_NEGO}、受注・制作中{ENABLER_WON}）。11月は売上{ENABLER_NOV['sales'] / 1e6:.2f}・"
-     f"限界利益{ENABLER_NOV['mp'] / 1e6:.2f}百万円。日立ビルシステム様1万件は12月納品", size=17, color=SECONDARY)
+     f"進行中{ENABLER_ACTIVE}件（商談・交渉{ENABLER_NEGO}、受注・制作中{ENABLER_WON}）。"
+     "LINEギフトを事業の柱と定義し、母の日ランキング上位ブランドに注力（次ページ）",
+     size=16, color=SECONDARY)
 DEALS = [
-    ("日立ビルシステム", "プリ卸", "1万件、14.5百万円（ギフティ様経由）", "12/16に2,000個・12/22に8,800個の送り先連絡、12/25着", True),
     ("TENTIAL", "生花", "ギフトカード＋ブーケS/M、500セット軸", "訪問で花は好評。12月後半のGC発売後に数量予測", True),
     ("野菜をMOTTO", "生花", "母の日スープ×花、12.1百万円規模", "条件交渉中。母の日企画は1月始動", True),
     ("SILK THE RICH", "生花＋プリ", "シャンプー×生花セット", "12/10 販売開始（LINEギフトにも掲載）", False),
@@ -463,8 +463,62 @@ text(s, x0 + 616, yy + 6, 400, 20, f"その他 進行中 {ENABLER_ACTIVE - len(D
      align=PP_ALIGN.RIGHT)
 footnote(s, f"※ 営業進捗リスト（12/14時点）。進行中{ENABLER_ACTIVE}件＝商談前・日程未定{ENABLER_STATUS['商談前・日程未定']}、"
             f"一次商談済み{ENABLER_STATUS['一次商談済み']}、条件交渉中{ENABLER_STATUS['条件交渉中']}、受注確定{ENABLER_STATUS['受注確定']}、"
-            f"制作中{ENABLER_STATUS['制作中']}。継続取引{ENABLER_STATUS['継続中']}件・納品済み{ENABLER_STATUS['納品済み']}件は含まない。"
-            f"11月の売上・限界利益はKPI管理表（予算比{ENABLER_NOV['budget_rate']:.1f}%／{ENABLER_NOV['mp_budget_rate']:.1f}%）。金額は税抜")
+            f"制作中{ENABLER_STATUS['制作中']}。継続取引{ENABLER_STATUS['継続中']}件・納品済み{ENABLER_STATUS['納品済み']}件は含まない。金額は税抜")
+
+# ---------------------------------------------------------------- 5a. LINEギフト 母の日ランキング × 進捗
+n_won, n_nego, n_appr = len(LINE_RANK_WON), len(LINE_RANK_NEGO), len(LINE_RANK_APPR)
+s = page("LINEギフト：母の日上位ブランドの取引・商談状況")
+message(s, f"取引あり{n_won}社・商談中{n_nego}社・{n_appr}社にアプローチ済み。母の日に売れている順に生花・プリの提携を進める")
+MK = {"won": ("取引あり", T.accent, RGBColor(0xEE, 0xF6, 0xF4)), "nego": ("商談・交渉中", HANA, RGBColor(0xFF, 0xF6, 0xD9)),
+      "appr": ("アプローチ済み", None, None), "own": ("自社商品", FLOWER, None), "rival": ("花の同業", None, None)}
+lx = 56
+for key, label in (("won", "取引あり（受注・納品・継続）"), ("nego", "商談・交渉中"), ("appr", "アプローチ済み（返信待ち）"),
+                   ("own", "自社商品"), ("rival", "花の同業")):
+    col_ = MK[key][1]
+    if key == "appr":
+        rect(s, lx, 151, 9, 9, None, line=SECONDARY, weight=1.0, shape=MSO_SHAPE.OVAL)
+    elif key == "rival":
+        rect(s, lx, 151, 9, 9, MUTED, shape=MSO_SHAPE.OVAL)
+    else:
+        rect(s, lx, 151, 9, 9, col_, shape=MSO_SHAPE.OVAL)
+    w_ = len(label) * 10.5 + 18
+    text(s, lx + 14, 146, w_, 18, label, size=10.5, color=SECONDARY, spacing=1.0)
+    lx += w_ + 14
+RW_, RG_, RH0, RHR = 244, 13, 22, 21
+for ci, (cat, rows) in enumerate(LINE_RANK):
+    cx = 56 + (ci % 4) * (RW_ + RG_)
+    cy = 172 + (ci // 4) * (RH0 + 10 * RHR + 18)
+    rect(s, cx, cy, RW_, RH0, T.light)
+    text(s, cx + 8, cy, RW_ - 16, RH0, cat, size=11.5, bold=True, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    for ri, (shop, prod, mk) in enumerate(rows):
+        ry = cy + RH0 + ri * RHR
+        if mk in ("won", "nego"):
+            rect(s, cx, ry, RW_, RHR, MK[mk][2])
+        hline(s, cx, ry + RHR - 1, RW_)
+        text(s, cx + 6, ry, 18, RHR, f"{ri + 1}", size=9.5, color=SECONDARY, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0, en=True,
+             align=PP_ALIGN.RIGHT)
+        my = ry + RHR / 2 - 4.5
+        if mk == "appr":
+            rect(s, cx + 30, my, 9, 9, None, line=SECONDARY, weight=1.0, shape=MSO_SHAPE.OVAL)
+        elif mk == "rival":
+            rect(s, cx + 30, my, 9, 9, MUTED, shape=MSO_SHAPE.OVAL)
+        elif mk:
+            rect(s, cx + 30, my, 9, 9, MK[mk][1], shape=MSO_SHAPE.OVAL)
+        tb = text(s, cx + 45, ry, RW_ - 50, RHR, "", size=10, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+        p_ = tb.text_frame.paragraphs[0]
+        r1 = p_.add_run()
+        r1.text = shop
+        _set_font(r1, 10, MUTED if mk == "rival" else (FLOWER if mk == "own" else MOSS), mk in ("won", "nego", "own"))
+        r2 = p_.add_run()
+        r2.text = "　" + prod
+        _set_font(r2, 8, MUTED, False)
+text(s, 56, 668, 1016, 56, [
+    f"ランキングに入った{n_won + n_nego + n_appr}社（同業・自社を除く）のうち、取引あり{n_won}社（{'・'.join(LINE_RANK_WON)}）、"
+    f"商談・交渉中{n_nego}社（{'・'.join(LINE_RANK_NEGO)}）。",
+    "グルメ・スイーツは上位に入り込めており、ビューティー・雑貨は返信待ち。上位ブランドが揃うほど、LINEギフト本体との連携も進めやすくなる。",
+], size=14, bold=True, spacing=1.45)
+footnote(s, "※ 順位はLINEギフトの母の日特集資料（LY Corporation）より、2025年母の日当日のカテゴリ別人気商品。印は営業進捗リスト（12/15時点）と"
+            "人気ショップのアタック履歴（10/28）の突き合わせ。フラワーは同業のみのため印なし")
 
 # ---------------------------------------------------------------- 5b. 中長期の事業モデル①：総合ギフトEC
 # giftee_2026-11 資料「今後の大きな方針：イネイブラー商品を自社ECでも販売」の図を再利用
@@ -588,11 +642,16 @@ def box(x, y, w, h, fill=WHITE, line=MOSS, weight=1.0, rounded=True):
     return sh
 
 
-def t(x, y, w, body, size=12, color=MOSS, bold=False, align=PP_ALIGN.CENTER, en=False):
+def t(x, y, w, body, size=12, color=MOSS, bold=False, align=PP_ALIGN.CENTER, en=False, underline=False):
     """y を字面の中心にして1行置く。中央揃えのときは x が中心、左揃えのときは x が左端。"""
     x0 = x - w / 2 if align == PP_ALIGN.CENTER else x
-    text(s, x0, y - size * 0.75, w, size * 1.5, body, size=size, color=color, bold=bold, align=align,
-         anchor=MSO_ANCHOR.MIDDLE, spacing=1.0, en=en)
+    tb = text(s, x0, y - size * 0.75, w, size * 1.5, body, size=size, color=color, bold=bold, align=align,
+              anchor=MSO_ANCHOR.MIDDLE, spacing=1.0, en=en)
+    if underline:
+        for p_ in tb.text_frame.paragraphs:
+            for r_ in p_.runs:
+                r_.font.underline = True
+    return tb
 
 
 def ar(x1, y1, x2, y2, color=FLOWER, dash=False):
@@ -630,7 +689,7 @@ box(328, 266, 234, 52, SOFT, BORDER_LIGHT)
 t(445, 283, 234, "出荷代行", 12.5, bold=True)
 t(445, 302, 234, "ピッキング・梱包・発送", 10, SECONDARY)
 ar(445, 340, 445, 320, color=SECONDARY)
-t(445, 352, 234, "同じ在庫から引き当て", 10, SECONDARY)
+t(445, 352, 234, "同じ在庫から引き当て", 10.5, bold=True, underline=True)
 ar(445, 364, 445, 384, color=SECONDARY)
 box(328, 386, 234, 66, SOFT, BORDER_LIGHT)
 t(445, 403, 234, "ギフト商品化", 12.5, bold=True)
@@ -660,8 +719,9 @@ ln(606, 290, 606, 214)
 ar(606, 214, KX_ - 2, 214)
 t(790, 202, 240, "ブランド名義で出荷", 10, SECONDARY)
 # レーン②
-t(616, 300, 340, "② 消化仕入れ", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
-t(616, 316, 340, "（当社チャネルを含めた複数チャネルで販売する）", 10.5, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
+CX_ = 590 + (KX_ - 590 - 220) / 2
+t(CX_, 300, 300, "② 消化仕入れ", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
+t(CX_, 316, 300, "（当社チャネルを含めた複数チャネルで販売する）", 10.5, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
 ar(56 + BW_, 398, 312, 398)
 t((56 + BW_ + 300) / 2, 386, 70, "預託", 9.5, SECONDARY)
 ar(298, 440, 56 + BW_ + 2, 440, SECONDARY, dash=True)
@@ -672,51 +732,42 @@ CH = [("アンドフラワー", "当社EC・ギフトセットの主販路", Tru
       ("Amazon", "当社出品・当社から出荷", False),
       ("楽天", "当社出店・ギフト需要（母の日など）", False)]
 CY0, CS, CHH, CW_ = 332, 37, 33, 220
-ln(562, 419, 598, 419)
-ln(598, CY0 + CHH / 2, 598, CY0 + 3 * CS + CHH / 2)
-t(580, 408, 36, "出品", 9.5, SECONDARY)
+# Domuz の右端(590)とお客様の左端(KX_)の間で、チャネル群の左右の余白を同じにする
+LX_, RX_ = CX_ - 18, CX_ + CW_ + 12
+ln(562, 419, LX_, 419)
+ln(LX_, CY0 + CHH / 2, LX_, CY0 + 3 * CS + CHH / 2)
+t((562 + LX_) / 2, 408, 60, "出品", 9.5, SECONDARY)
 for i, (name, desc, af) in enumerate(CH):
     cy_ = CY0 + i * CS
-    ar(598, cy_ + CHH / 2, 614, cy_ + CHH / 2)
-    box(616, cy_, CW_, CHH, Z_PALE if af else WHITE, FLOWER if af else BORDER_LIGHT, 1.25 if af else 1.0)
-    t(626, cy_ + 11, CW_ - 20, name, 11, FLOWER if af else MOSS, bold=True, align=PP_ALIGN.LEFT, en=(name == "Amazon"))
-    t(626, cy_ + 24, CW_ - 20, desc, 8.5, SECONDARY, align=PP_ALIGN.LEFT)
-    ln(616 + CW_, cy_ + CHH / 2, 616 + CW_ + 12, cy_ + CHH / 2)
-ln(616 + CW_ + 12, CY0 + CHH / 2, 616 + CW_ + 12, CY0 + 3 * CS + CHH / 2)
-ar(616 + CW_ + 12, 406, KX_ - 2, 406)
-t((616 + CW_ + 12 + KX_) / 2, 394, 60, "購入", 9.5, SECONDARY)
-# 下段左：消化仕入れの流れ
+    ar(LX_, cy_ + CHH / 2, CX_ - 2, cy_ + CHH / 2)
+    box(CX_, cy_, CW_, CHH, Z_PALE if af else WHITE, FLOWER if af else BORDER_LIGHT, 1.25 if af else 1.0)
+    t(CX_ + 10, cy_ + 11, CW_ - 20, name, 11, FLOWER if af else MOSS, bold=True, align=PP_ALIGN.LEFT, en=(name == "Amazon"))
+    t(CX_ + 10, cy_ + 24, CW_ - 20, desc, 8.5, SECONDARY, align=PP_ALIGN.LEFT)
+    ln(CX_ + CW_, cy_ + CHH / 2, RX_, cy_ + CHH / 2)
+ln(RX_, CY0 + CHH / 2, RX_, CY0 + 3 * CS + CHH / 2)
+ar(RX_, 406, KX_ - 2, 406)
+t((RX_ + KX_) / 2, 394, 60, "購入", 9.5, SECONDARY)
+# 下段：1件あたりの粗利の比較（ドロップシッピング・消化仕入れは販売モデル、発送代行は倉庫としてのメニュー別の粗利率）
 hline(s, 56, 492, 1016)
-text(s, 56, 504, 500, 24, "消化仕入れの流れ（所有権・お金・取引条件）", size=15, bold=True)
-for i, (head, body) in enumerate([("預託", "在庫は当社へ、所有権はブランドに残る"),
-                                  ("販売", "売れた時点で当社が仕入計上（売れ残りは返品可）"),
-                                  ("精算", "月次で仕入代金を支払い。保管・加工費は別途"),
-                                  ("取引条件", "掛け率・精算サイクル・返品条件・料金表を決める")]):
-    ry_ = 538 + i * 50
-    box(56, ry_, 424, 42, SOFT, BORDER_LIGHT)
-    rect(s, 68, ry_ + 9, 24, 24, FLOWER, shape=MSO_SHAPE.OVAL)
-    t(80, ry_ + 21, 24, str(i + 1), 11, WHITE, bold=True, en=True)
-    t(102, ry_ + 21, 76, head, 13.5, bold=True, align=PP_ALIGN.LEFT)
-    t(178, ry_ + 21, 296, body, 11.5, SECONDARY, align=PP_ALIGN.LEFT)
-# 下段右：1件あたりの粗利の比較（A・B は販売モデル、C は倉庫としての発送代行）
 
 
-def mini_table(x, y, col_w, header, rows, bold_rows=(), size=12, row_h=26):
+def mini_table(x, y, col_w, header, rows, bold_rows=(), size=12.5, row_h=27, right_cols=None):
     xs = [x]
     for cw_ in col_w[:-1]:
         xs.append(xs[-1] + cw_)
     w_ = sum(col_w)
+    rc = set(range(1, len(col_w))) if right_cols is None else set(right_cols)
     for j, hd in enumerate(header):
-        text(s, xs[j], y, col_w[j], 20, hd, size=11, color=SECONDARY, bold=True, spacing=1.0,
-             align=PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT)
+        text(s, xs[j], y, col_w[j], 20, hd, size=11.5, color=SECONDARY, bold=True, spacing=1.0,
+             align=PP_ALIGN.RIGHT if j in rc else PP_ALIGN.LEFT)
     hline(s, x, y + 24, w_, MOSS, 1.25)
     y += 30
     for i, row in enumerate(rows):
         b = i in bold_rows
         for j, v in enumerate(row):
             text(s, xs[j], y, col_w[j], row_h - 4, v, size=size - 0.5 if j == 0 else size, bold=b, spacing=1.0,
-                 anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT,
-                 color=MOSS if j == 0 or v != "—" else MUTED, en=(j > 0))
+                 anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.RIGHT if j in rc else PP_ALIGN.LEFT,
+                 color=SECONDARY if (j not in rc and j > 0) else (MOSS if j == 0 or v != "—" else MUTED), en=(j in rc))
         y += row_h
         hline(s, x, y - 2, w_)
     return y
@@ -727,34 +778,35 @@ a_cost = P_ * MODEL_EX["rate_drop"]
 a_gp = P_ - a_cost
 b_cost = P_ * MODEL_EX["rate_shoka"]
 b_gp = P_ - b_cost - MODEL_EX["pack"]
-c_rows = [("保管（月額）", FF_FEE["pallet_fee"], FF_FEE["pallet_fee"] - FF_FEE["pallet_cost"]),
-          ("発送代行（1件）", FF_FEE["ship"] + FF_FEE["material"], (FF_FEE["ship"] + FF_FEE["material"]) * (1 - FF_FEE["cost_rate"])),
-          ("入庫（1回）", FF_FEE["inbound"], FF_FEE["inbound"] * (1 - FF_FEE["inbound_cost_rate"]))]
-text(s, 504, 504, 568, 24, "1件あたりの当社の粗利：3つのモデルの比較（試算）", size=15, bold=True)
-text(s, 504, 527, 568, 44, [
-    f"(A) ドロップシッピング：当社が販売し、ブランドが直送（掛率{MODEL_EX['rate_drop'] * 100:.0f}%）",
-    f"(B) 消化仕入れ：当社が販売し、預かり在庫から当社が出荷（掛率{MODEL_EX['rate_shoka'] * 100:.0f}%）",
-    "(C) 発送代行：倉庫として管理・発送・入庫の料金をいただく（ブランドが販売）",
-], size=10, color=SECONDARY, spacing=1.3)
-TY_ = 574
-RH_ = 24
-mini_table(504, TY_, [100, 90, 90], ["", "(A)", "(B)"], [
+text(s, 56, 504, 1016, 24, "1件あたりの当社の粗利：3つのモデルの比較（試算）", size=15, bold=True)
+text(s, 56, 528, 1016, 44, [
+    f"ドロップシッピング：当社が販売し、ブランドが直送（掛率{MODEL_EX['rate_drop'] * 100:.0f}%）　／　"
+    f"消化仕入れ：当社が販売し、預かり在庫から当社が出荷（掛率{MODEL_EX['rate_shoka'] * 100:.0f}%）",
+    "発送代行：ブランドが販売し、当社は倉庫として保管・発送・入庫・バンドル加工などの料金をいただく",
+], size=10.5, color=SECONDARY, spacing=1.3)
+TY_ = 568
+RH_ = 27
+mini_table(56, TY_, [130, 160, 140], ["", "ドロップシッピング", "消化仕入れ"], [
     ["売上（上代）", f"{P_:,}円", f"{P_:,}円"],
     ["掛率", f"{MODEL_EX['rate_drop'] * 100:.0f}%", f"{MODEL_EX['rate_shoka'] * 100:.0f}%"],
     ["仕入", f"{a_cost:,.0f}円", f"{b_cost:,.0f}円"],
-    ["梱包・出荷", "ブランド", f"{MODEL_EX['pack']}円"],
+    ["梱包・出荷", "ブランド負担", f"{MODEL_EX['pack']}円"],
     ["粗利", f"{a_gp:,.0f}円", f"{b_gp:,.0f}円"],
     ["粗利率", f"{a_gp / P_ * 100:.0f}%", f"{b_gp / P_ * 100:.0f}%"],
 ], bold_rows=(4, 5), row_h=RH_)
-vline(s, 796, TY_, 30 + 6 * RH_, BORDER_LIGHT, 1.25)
-mini_table(808, TY_, [92, 64, 64, 44], ["(C) 発送代行", "料金", "粗利", "率"], [
-    [n_, f"{f_:,}円", f"{g_:,.0f}円", f"{g_ / f_ * 100:.0f}%"] for n_, f_, g_ in c_rows
-], bold_rows=(), row_h=RH_)
-text(s, 504, TY_ + 30 + 6 * RH_ + 6, 568, 42, [
-    f"(A)(B)は上代{P_:,}円の商品を1件売ったときの試算。(B)の梱包・出荷{MODEL_EX['pack']}円は当社の作業・資材",
-    f"(C)は事業計画の高付加価値3PLの料金と原価（保管は賃料{FF_FEE['pallet_cost']:,}円/パレット月、発送・入庫は原価率{FF_FEE['cost_rate'] * 100:.0f}%）",
-    "広告費・決済手数料は含まず、送料はお客様負担",
-], size=9, color=SECONDARY, spacing=1.3)
+vline(s, 516, TY_, 30 + 6 * RH_, BORDER_LIGHT, 1.25)
+G_ = FF_GP_RATE
+mini_table(540, TY_, [176, 276, 80], ["発送代行（倉庫として）", "内容", "粗利率"], [
+    ["保管", "預かり在庫の月額保管（パレット単位）", f"{G_['storage'] * 100:.0f}%"],
+    ["発送代行", "ピッキング・梱包・発送（1件ごと）", f"{G_['ship'] * 100:.0f}%"],
+    ["入庫", "検品・棚入れ（入庫1回ごと）", f"{G_['inbound'] * 100:.0f}%"],
+    ["花のバンドル", "当社の花とのセット化（ブランド商品＋花）", f"{G_['bundle'][0] * 100:.0f}〜{G_['bundle'][1] * 100:.0f}%"],
+    ["その他高付加価値オプション", "ラッピング・メッセージカード・のし等", f"{G_['option'] * 100:.0f}%"],
+], bold_rows=(3, 4), row_h=RH_, right_cols=(2,))
+text(s, 56, TY_ + 30 + 6 * RH_ + 8, 1016, 30, [
+    f"ドロップシッピング・消化仕入れは上代{P_:,}円の商品を1件売ったときの試算。消化仕入れの梱包・出荷{MODEL_EX['pack']}円は当社の作業・資材。広告費・決済手数料は含まず、送料はお客様負担",
+    f"発送代行は料金表が未定のため粗利率のみ。発送代行・入庫は事業計画の原価率{FF_FEE['cost_rate'] * 100:.0f}%、保管・花のバンドル・オプションは当社の見立て",
+], size=9.5, color=SECONDARY, spacing=1.3)
 
 # ---------------------------------------------------------------- 5c. 中長期の事業モデル②：ハナイチ経済圏構想
 s = page("中長期の事業モデル②：ハナイチ経済圏構想", accent=HANA)
