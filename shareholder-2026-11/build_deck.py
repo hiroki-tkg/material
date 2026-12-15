@@ -160,11 +160,11 @@ def times(a, b):
 
 # ---------------------------------------------------------------- 1. 表紙
 s = new_slide()
-for i, yy in enumerate((40, 220, 400, 580)):
-    text(s, 20, yy, 1100, 220, "Domuz", size=230, color=RGBColor(0xEE, 0xEE, 0xEE), bold=True, en=True, spacing=1.0)
-text(s, 64, 240, 1000, 130, "2026年11月", size=96, bold=True, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, spacing=1.0)
-text(s, 64, 410, 1000, 90, "株主報告資料", size=56, bold=True, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, spacing=1.0, letter=8)
-text(s, 64, 760, 1000, 40, MEETING_DATE, size=22, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, en=True, spacing=1.0)
+for i, yy in enumerate((-60, 160, 380, 600)):
+    text(s, -8, yy, 1160, 290, "Domuz", size=300, color=RGBColor(0xEE, 0xEE, 0xEE), bold=True, en=True, spacing=1.0)
+text(s, 64, 210, 1000, 170, "2026年11月", size=124, bold=True, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, spacing=1.0)
+text(s, 64, 420, 1000, 100, "株主報告資料", size=64, bold=True, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, spacing=1.0, letter=8)
+text(s, 64, 740, 1000, 50, MEETING_DATE, size=30, bold=True, color=RGBColor(0x11, 0x11, 0x11), align=PP_ALIGN.CENTER, en=True, spacing=1.0)
 confidential(s)
 
 # ---------------------------------------------------------------- 2. 11月の事業進捗
@@ -187,16 +187,12 @@ def kpi_block(x, label, val, ly, now):
     r = tb.text_frame.paragraphs[0].add_run()
     r.text = "　百万円"
     _set_font(r, 24, MOSS, True)
-    ch = pct(ly, now)
-    text(s, x, 274, 300, 20, "昨年対比", size=12, color=SECONDARY)
-    text(s, x, 292, 300, 36, ch, size=28, bold=True, en=True, color=STRONG if ch.startswith("▲") else T.accent, spacing=1.0)
-    text(s, x, 334, 400, 22, f"昨年11月　{ly:.1f} → {now:.1f}", size=12, color=SECONDARY)
 
 
 kpi_block(56, "売上高", S_NOW, S_LY, S_NOW)
-vline(s, 548, 152, 206)
+vline(s, 548, 152, 112)
 kpi_block(576, "限界利益", M_NOW, M_LY, M_NOW)
-hline(s, 56, 372, 1016)
+hline(s, 56, 292, 1016)
 
 TOPICS = [
     (f"ハナイチは注文{h_now[1] + h_now[2]}件・2回目以降購入者{rc_now}人（{times(rc_ly, rc_now)}）。粗利率の改善が課題",
@@ -205,27 +201,21 @@ TOPICS = [
       f"{HANA_FLOWER_SALES['2025-11'] / 1e6:.1f} → {HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}百万円。",
       f"一方で粗利率は{HANA_GP_RATE_NOV:.0f}%台と低く、売上構成に占める比率が上がったことと、賞味期限のある商材の棚卸在庫の一括償却が、"
       "11月のボトムラインを押し下げました。仕入・ロス・OPの見直しで粗利率を上げにいきます。"]),
-    (f"イネイブラーは11月予算比{ENABLER_NOV['budget_rate']:.0f}%。生花プラグイン3件が12月に順次ローンチ",
-     [f"11月は売上{ENABLER_NOV['sales'] / 1e6:.2f}百万円（予算比{ENABLER_NOV['budget_rate']:.0f}%）・限界利益"
-      f"{ENABLER_NOV['mp'] / 1e6:.2f}百万円（{ENABLER_NOV['mp_budget_rate']:.0f}%）。SILK THE RICH（12/10）・HAKUBA CRAFT（12/11）・"
-      "Color Your Life（12/15）の生花セット販売が始まりました。",
-      "ギフティ様経由の日立ビルシステム様（1万件・14.5百万円）は12月納品、TENTIAL様は500セット軸で数量を詰めています。"
-      f"進行中は{ENABLER_ACTIVE}件（商談・交渉{ENABLER_NEGO}、受注・制作中{ENABLER_WON}）。"]),
-    (f"AFは売上{af_n['sales'] / 1e6:.1f}百万円（前月比{pct(af_o['sales'], af_n['sales'])}）。カインズとはECOPOTS卸の口座開設が完了",
+    (f"アンドフラワーは売上{af_n['sales'] / 1e6:.1f}百万円（前月比{pct(af_o['sales'], af_n['sales'])[:-3]}%）・注文{af_n['orders']:,}件（{pct(af_o['orders'], af_n['orders'])[:-3]}%）",
      [f"10月の値下げを継続し、注文数は{af_o['orders']:,} → {af_n['orders']:,}件（{pct(af_o['orders'], af_n['orders'])}）。"
-      f"広告費も積んだため広告費込み限界利益は{af_net_o:.1f} → {af_net_n:.1f}百万円（{pct(af_net_o, af_net_n)}）で、12月はクリスマス・年末需要で回収します。",
-      "カインズ様は12/4に口座開設が完了し、来春の店舗展開に向けて棚割シミュレーションとPoC提案を進めています。"]),
+      f"広告費も積んだため広告費込み限界利益は{af_net_o:.1f} → {af_net_n:.1f}百万円（{pct(af_net_o, af_net_n)}）で、12月はクリスマス・年末需要で回収します。"]),
+    ("イネイブラーは生花プラグイン3件が12月に順次ローンチ。ギフティ様経由でTENTIAL様が進行中",
+     ["シャンプー（SILK THE RICH、12/10）・クラフトビール（HAKUBA CRAFT、12/11）・チョコレート（Color Your Life、12/15）と、"
+      "多様なカテゴリで生花イネイブラーの提携セット販売が始まりました。コスメはコーセー様と来年母の日に向けて商談中。",
+      "ギフティ様案件として、TENTIAL様のBAKUNEセット販売、およびギフトカード販売のお花セットが進行中です。"]),
 ]
-y = 392
+y = 316
 for head, body in TOPICS:
-    text(s, 56, y, 1016, 30, head, size=20, bold=True, color=T.accent)
-    y += 34
-    for ln_ in body:
-        vis = sum(1.0 if ord(ch) > 0x7F else 0.55 for ch in ln_)
-        n = max(1, int(vis / 63) + 1)
-        text(s, 56, y, 1016, 24 * n, ln_, size=14.5, spacing=1.45)
-        y += 23 * n
-    y += 12
+    text(s, 56, y, 1016, 34, head, size=22, bold=True, color=T.accent)
+    y += 40
+    n = sum(max(1, math.ceil(sum(1.0 if ord(ch) > 0x7F else 0.6 for ch in ln_) / 66)) for ln_ in body)
+    text(s, 56, y, 1016, 26 * n, body, size=16, spacing=1.45)  # 段落を1つの枠に入れ、行間の余白をなくす
+    y += 25 * n + 20
 
 # ---------------------------------------------------------------- 3. AF
 af_s = AF["2026-09"]
@@ -309,15 +299,13 @@ footnote(s, "※ 購入導線の変更は11〜12月に順次リリース。成�
 s = page(f"ハナイチ：2回目以降購入者は{rc_ly}人→{rc_now}人（{times(rc_ly, rc_now)}）", accent=HANA)
 message(s, f"11月は購入者{h_now[3]}人（新規{h_now[1]}・2回目以降{rc_now}）。"
            f"生花を含む注文の売上は{times(HANA_FLOWER_SALES['2025-11'], HANA_FLOWER_SALES['2026-11'])}の{HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}百万円")
-text(s, 56, 160, 480, 24, "注文数（新規・リピート）とリピート注文の割合　2025年11月〜", size=13, bold=True, color=SECONDARY)
+text(s, 56, 160, 480, 24, "注文数（新規・リピート）とリピート注文の割合　2026年1月〜11月", size=13, bold=True, color=SECONDARY)
 legend(s, 56, 186, [("リピート注文（2回目以降）", HANA), ("新規の注文", HANA_LIGHT)])
 legend(s, 56, 204, [("リピート注文の割合（右軸）", HANA_DARK)], line=True)
-labels = []
-for ym, *_ in HANA_MONTHLY:
-    yy, mm = ym.split("-")
-    labels.append(f"{yy[2:]}年\n{int(mm)}月" if ym in ("2025-11", "2026-01") else f"{int(mm)}月")
-first_o = [r[1] for r in HANA_MONTHLY]   # 新規の注文数
-rep_o = [r[2] for r in HANA_MONTHLY]     # リピート注文数（2回目以降）
+HM = [r for r in HANA_MONTHLY if r[0] >= "2026-01"]
+labels = [f"{int(ym.split('-')[1])}月" for ym, *_ in HM]
+first_o = [r[1] for r in HM]   # 新規の注文数
+rep_o = [r[2] for r in HM]     # リピート注文数（2回目以降）
 tot = [a + b for a, b in zip(first_o, rep_o)]
 rate = [b / t * 100 for b, t in zip(rep_o, tot)]
 ax = bar_chart(s, 40, 222, 500, 320, labels, [("リピート", rep_o), ("新規", first_o)], stacked=True,
@@ -619,14 +607,17 @@ def ln(x1, y1, x2, y2, color=FLOWER):
 
 
 # ブランド
-box(56, 150, 190, 326)
-t(151, 170, 190, "ブランド", 14, bold=True)
-t(151, 188, 190, "イネイブラー事業の接点ブランド", 10, SECONDARY)
-box(72, 272, 158, 36, SOFT, BORDER_LIGHT)
-t(151, 290, 158, "自社ECで受注", 12)
-box(72, 380, 158, 36, SOFT, BORDER_LIGHT)
-t(151, 398, 158, "商品を預託", 12)
-t(151, 452, 190, "所有権はブランドのまま", 10, SECONDARY)
+BW_ = 174
+box(56, 150, BW_, 326)
+t(56 + BW_ / 2, 170, BW_, "ブランド", 14, bold=True)
+t(56 + BW_ / 2, 188, BW_, "イネイブラーの接点ブランド", 10, SECONDARY)
+box(70, 254, BW_ - 28, 72, SOFT, BORDER_LIGHT)
+t(56 + BW_ / 2, 282, BW_ - 28, "自社ECで受注", 12.5, bold=True)
+t(56 + BW_ / 2, 302, BW_ - 28, "ブランドのお客様から", 9.5, SECONDARY)
+box(70, 362, BW_ - 28, 72, SOFT, BORDER_LIGHT)
+t(56 + BW_ / 2, 390, BW_ - 28, "商品を預託", 12.5, bold=True)
+t(56 + BW_ / 2, 410, BW_ - 28, "当社へ在庫を移管", 9.5, SECONDARY)
+t(56 + BW_ / 2, 456, BW_, "所有権はブランドのまま", 10, SECONDARY)
 # Domuz ギフトフルフィルメント
 box(300, 140, 290, 338, Z_PALE, FLOWER, 1.5)
 t(445, 158, 290, "Domuz", 14, FLOWER, bold=True, en=True)
@@ -662,38 +653,38 @@ t(kcx, 411, KW_, "受け取る人）", 9, SECONDARY)
 # レーン①（出荷代行 → 右へ出て上に折れ、お客様へ）
 t(616, 162, 320, "① フルフィルメントとして使ってもらう", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
 t(616, 180, 320, "（在庫管理・出荷代行）", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
-ar(246, 290, 326, 290)
-t(278, 276, 64, "出荷指示", 9, SECONDARY)
+ar(56 + BW_, 290, 326, 290)
+t((56 + BW_ + 300) / 2, 276, 70, "出荷指示", 9, SECONDARY)
 ln(562, 290, 606, 290)
 ln(606, 290, 606, 214)
 ar(606, 214, KX_ - 2, 214)
 t(790, 202, 240, "ブランド名義で出荷", 10, SECONDARY)
 # レーン②
-t(616, 306, 340, "② 消化仕入れで当社チャネルからも売る", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
-t(616, 324, 340, "当社の花 × ブランド商品のギフトセットとして販売", 11, SECONDARY, align=PP_ALIGN.LEFT)
-ar(246, 398, 312, 398)
-t(279, 386, 66, "預託", 9.5, SECONDARY)
-ar(312, 428, 248, 428, SECONDARY, dash=True)
-t(279, 440, 66, "売れた分の", 9, SECONDARY)
-t(279, 451, 66, "仕入代金", 9, SECONDARY)
+t(616, 300, 340, "② 消化仕入れ", 12, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
+t(616, 316, 340, "（当社チャネルを含めた複数チャネルで販売する）", 10.5, SECONDARY, bold=True, align=PP_ALIGN.LEFT)
+ar(56 + BW_, 398, 312, 398)
+t((56 + BW_ + 300) / 2, 386, 70, "預託", 9.5, SECONDARY)
+ar(298, 440, 56 + BW_ + 2, 440, SECONDARY, dash=True)
+t((56 + BW_ + 300) / 2, 452, 70, "売れた分の", 9, SECONDARY)
+t((56 + BW_ + 300) / 2, 463, 70, "仕入代金", 9, SECONDARY)
 CH = [("アンドフラワー", "当社EC・ギフトセットの主販路", True),
       ("LINEギフト", "カジュアルギフト・住所不要", False),
       ("Amazon", "当社出品・当社から出荷", False),
       ("楽天", "当社出店・ギフト需要（母の日など）", False)]
-CY0, CS, CHH = 340, 34, 30
+CY0, CS, CHH, CW_ = 332, 37, 33, 220
 ln(562, 419, 598, 419)
 ln(598, CY0 + CHH / 2, 598, CY0 + 3 * CS + CHH / 2)
-t(580, 432, 40, "出品", 9.5, SECONDARY)
+t(580, 408, 36, "出品", 9.5, SECONDARY)
 for i, (name, desc, af) in enumerate(CH):
     cy_ = CY0 + i * CS
     ar(598, cy_ + CHH / 2, 614, cy_ + CHH / 2)
-    box(616, cy_, 336, CHH, Z_PALE if af else WHITE, FLOWER if af else BORDER_LIGHT, 1.25 if af else 1.0)
-    t(626, cy_ + CHH / 2, 110, name, 12, FLOWER if af else MOSS, bold=True, align=PP_ALIGN.LEFT, en=(name == "Amazon"))
-    t(736, cy_ + CHH / 2, 212, desc, 9.5, SECONDARY, align=PP_ALIGN.LEFT)
-    ln(952, cy_ + CHH / 2, 962, cy_ + CHH / 2)
-ln(962, CY0 + CHH / 2, 962, CY0 + 3 * CS + CHH / 2)
-ar(962, 406, KX_ - 2, 406)
-t(964, 394, 30, "購入", 9.5, SECONDARY)
+    box(616, cy_, CW_, CHH, Z_PALE if af else WHITE, FLOWER if af else BORDER_LIGHT, 1.25 if af else 1.0)
+    t(626, cy_ + 11, CW_ - 20, name, 11, FLOWER if af else MOSS, bold=True, align=PP_ALIGN.LEFT, en=(name == "Amazon"))
+    t(626, cy_ + 24, CW_ - 20, desc, 8.5, SECONDARY, align=PP_ALIGN.LEFT)
+    ln(616 + CW_, cy_ + CHH / 2, 616 + CW_ + 12, cy_ + CHH / 2)
+ln(616 + CW_ + 12, CY0 + CHH / 2, 616 + CW_ + 12, CY0 + 3 * CS + CHH / 2)
+ar(616 + CW_ + 12, 406, KX_ - 2, 406)
+t((616 + CW_ + 12 + KX_) / 2, 394, 60, "購入", 9.5, SECONDARY)
 # 下段左：消化仕入れの流れ
 hline(s, 56, 492, 1016)
 text(s, 56, 504, 500, 24, "消化仕入れの流れ（所有権・お金・取引条件）", size=15, bold=True)
