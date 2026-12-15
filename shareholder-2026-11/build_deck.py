@@ -94,7 +94,20 @@ def photo(s, path, x, y, w, h, crop=None, line=BORDER_LIGHT):
 
 
 ASSETS = os.path.join(HERE, "assets")
-PH = 150  # トピック列の写真の高さ
+
+
+def img(s, path, x, y, w, h, crop=None):
+    """ロゴなどの画像を枠なし・透過のまま置く（縦横比は呼び出し側で合わせる）。"""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    if crop:
+        im = im.crop(crop)
+    d = os.path.join(HERE, "out", "img")
+    os.makedirs(d, exist_ok=True)
+    tmp = os.path.join(d, f"{os.path.splitext(os.path.basename(path))[0]}_{int(x)}_{int(y)}.png")
+    im.save(tmp)
+    return s.shapes.add_picture(tmp, px(x), px(y), px(w), px(h))
+PH = 170  # トピック列の写真の高さ
 
 
 def hatched(s, x, y, w, h, color, line=None):
@@ -216,62 +229,55 @@ for head, body in TOPICS:
 
 # ---------------------------------------------------------------- 3. AF
 af_s = AF["2026-09"]
-af_net_s = (af_s["mp"] - AF_AD["2026-09"]) / 1e6
 s = page(f"AF：売上は前月比{pct(af_o['sales'], af_n['sales'])[:-3]}%、件数{pct(af_o['orders'], af_n['orders'])[:-3]}%",
          accent=FLOWER)
-message(s, f"広告費込み限界利益は{af_net_n:.1f}百万円（前月比{pct(af_net_o, af_net_n)}）。広告費を積んで件数を取りにいった月")
 rate_s, rate_o, rate_n = (AF[k]["mp"] / AF[k]["sales"] * 100 for k in ("2026-09", "2026-10", "2026-11"))
-nrate_s, nrate_o, nrate_n = (v * 1e6 / AF[k]["sales"] * 100 for v, k in ((af_net_s, "2026-09"), (af_net_o, "2026-10"), (af_net_n, "2026-11")))
-# 左上：売上と注文数の推移（13か月）
-text(s, 56, 156, 500, 20, "AF 自社EC　売上（百万円）と注文数　2025年11月〜2026年11月", size=12, bold=True, color=SECONDARY)
-legend(s, 56, 176, [("売上（百万円）", FLOWER_LIGHT)])
-legend(s, 196, 176, [("注文数（右軸）", FLOWER)], line=True)
-m_labels = []
-for ym, *_ in AF_MONTHLY:
-    yy, mm = ym.split("-")
-    m_labels.append(f"{yy[2:]}年\n{int(mm)}月" if ym in ("2025-11", "2026-01") else f"{int(mm)}月")
-m_sales = [v / 1e6 for _, v, _ in AF_MONTHLY]
-m_orders = [o for _, _, o in AF_MONTHLY]
-ax = bar_chart(s, 40, 190, 516, 170, m_labels, [("売上", m_sales)], colors=[FLOWER_LIGHT], vmax=60, ticks=(0, 20, 40))
+# 左上：売上と注文数（9〜11月）
+text(s, 56, 130, 500, 20, "AF 自社EC　売上（百万円）と注文数　2026年9月〜11月", size=12, bold=True, color=SECONDARY)
+legend(s, 56, 150, [("売上（百万円）", FLOWER_LIGHT)])
+legend(s, 196, 150, [("注文数（右軸）", FLOWER)], line=True)
+m3 = [r for r in AF_MONTHLY if r[0] >= "2026-09"]
+m_labels = [f"{int(ym.split('-')[1])}月" for ym, *_ in m3]
+m_sales = [v / 1e6 for _, v, _ in m3]
+m_orders = [o for _, _, o in m3]
+ax = bar_chart(s, 40, 164, 516, 192, m_labels, [("売上", m_sales)], colors=[FLOWER_LIGHT], vmax=30, ticks=(0, 10, 20))
 for i, v in enumerate(m_sales):
-    text(s, ax.x(i) - 20, ax.yv(v) - 13, 40, 12, f"{v:.1f}", size=7.5, bold=True, color=MOSS, align=PP_ALIGN.CENTER, en=True)
-oy = ax.yv2(5000)
-polyline(s, [(ax.x(i), oy(v)) for i, v in enumerate(m_orders)], FLOWER, 2.0)
-for i in (0, 5, 6, 10, 11, 12):
-    rect(s, ax.x(i) - 3, oy(m_orders[i]) - 3, 6, 6, FLOWER, shape=MSO_SHAPE.OVAL)
-    text(s, ax.x(i) - 24, oy(m_orders[i]) - 18, 48, 12, f"{m_orders[i]:,}", size=7.5, bold=True, color=FLOWER, align=PP_ALIGN.CENTER, en=True)
+    text(s, ax.x(i) - 30, ax.yv(v) - 20, 60, 16, f"{v:.1f}", size=11, bold=True, color=MOSS, align=PP_ALIGN.CENTER, en=True)
+oy = ax.yv2(2800)
+polyline(s, [(ax.x(i), oy(v)) for i, v in enumerate(m_orders)], FLOWER, 2.25)
+for i, v in enumerate(m_orders):
+    rect(s, ax.x(i) - 4, oy(v) - 4, 8, 8, FLOWER, shape=MSO_SHAPE.OVAL)
+    text(s, ax.x(i) - 30, oy(v) - 24, 60, 16, f"{v:,}件", size=11, bold=True, color=FLOWER, align=PP_ALIGN.CENTER, en=True)
 rs_s, rs_o, rs_n = (EC_REPEAT_SHARE[k] for k in ("2026-09", "2026-10", "2026-11"))
-kpi_table(s, 56, 372, 500, ["AF 自社EC", "9月", "10月", "11月", "前月比"], [
+kpi_table(s, 56, 376, 500, ["AF 自社EC", "9月", "10月", "11月", "前月比"], [
     ["売上（百万円）", f"{af_s['sales'] / 1e6:.1f}", f"{af_o['sales'] / 1e6:.1f}", f"{af_n['sales'] / 1e6:.1f}", pct(af_o["sales"], af_n["sales"])],
     ["注文数", f"{af_s['orders']:,}", f"{af_o['orders']:,}", f"{af_n['orders']:,}", pct(af_o["orders"], af_n["orders"])],
     ["　リピート注文の割合", f"{rs_s:.0f}%", f"{rs_o:.0f}%", f"{rs_n:.0f}%", pt_(rs_o, rs_n)],
     ["客単価", f"{af_s['aov']:,}円", f"{af_o['aov']:,}円", f"{af_n['aov']:,}円", pct(af_o["aov"], af_n["aov"])],
-    ["広告費（百万円）", f"{AF_AD['2026-09'] / 1e6:.1f}", f"{AF_AD['2026-10'] / 1e6:.1f}", f"{AF_AD['2026-11'] / 1e6:.1f}", pct(AF_AD["2026-10"], AF_AD["2026-11"])],
-    ["限界利益", f"{af_s['mp'] / 1e6:.1f}", f"{af_o['mp'] / 1e6:.1f}", f"{af_n['mp'] / 1e6:.1f}", pct(af_o["mp"], af_n["mp"])],
+    ["限界利益（百万円）", f"{af_s['mp'] / 1e6:.1f}", f"{af_o['mp'] / 1e6:.1f}", f"{af_n['mp'] / 1e6:.1f}", pct(af_o["mp"], af_n["mp"])],
     ["　限界利益率", f"{rate_s:.0f}%", f"{rate_o:.0f}%", f"{rate_n:.0f}%", pt_(rate_o, rate_n)],
-    ["広告費込み限界利益", f"{af_net_s:.1f}", f"{af_net_o:.1f}", f"{af_net_n:.1f}", pct(af_net_o, af_net_n)],
-    ["　同率", f"{nrate_s:.0f}%", f"{nrate_o:.0f}%", f"{nrate_n:.0f}%", pt_(nrate_o, nrate_n)],
-], col_w=[176, 76, 76, 76, 96], bold_rows=(7,), row_h=32)
-vline(s, 572, 160, 540)
-rect(s, 596, 160, 476, 5, FLOWER)
-text(s, 596, 182, 476, 30, "11月に行ったこと", size=18, bold=True)
-y = bullets(s, 596, 218, 476, [
+], col_w=[176, 76, 76, 76, 96], bold_rows=(0,), row_h=34)
+vline(s, 572, 130, 540)
+rect(s, 596, 130, 476, 5, FLOWER)
+text(s, 596, 150, 476, 30, "11月に行ったこと①　商品改善・マーケ", size=17, bold=True, color=FLOWER)
+y = bullets(s, 596, 186, 476, [
     "10/16の値下げ（8商品群を10〜20%）を継続し、効果を検証。件数は2か月連続で2桁成長",
     "商品写真の差し替えと商品ページ改善のテストを継続",
     "クリスマスに向けてギフティ様×スターバックス企画を準備",
-    f"広告費は{AF_AD['2026-10'] / 1e6:.1f} → {AF_AD['2026-11'] / 1e6:.1f}百万円に増額（限界利益率は{rate_o:.0f}→{rate_n:.0f}%）",
-], size=13, gap=7, color=FLOWER)
-text(s, 596, y + 6, 476, 26, "オペレーションの改善", size=15, bold=True, color=FLOWER)
-bullets(s, 596, y + 36, 476, [
-    "商品オプションの設定方法を変更。花束・スタンド花・胡蝶蘭はボタンを押した時点でカートに入れ、オプションはシートで後から足す形に",
+    f"広告費は{AF_AD['2026-10'] / 1e6:.1f} → {AF_AD['2026-11'] / 1e6:.1f}百万円に増額し、件数を取りにいった",
     "ステップメール（購入後CRM）を植物・花それぞれで再設計し、配信を進めた",
+], size=13, gap=6, color=FLOWER)
+text(s, 596, y + 10, 476, 30, "11月に行ったこと②　オペレーション改善", size=17, bold=True, color=FLOWER)
+bullets(s, 596, y + 46, 476, [
+    "商品オプションの設定方法を変更。花束・スタンド花・胡蝶蘭はボタンを押した時点でカートに入れ、オプションはシートで後から足す形に",
     "Amazonで生花の販売を開始、生花の即日発送数を現場のQRから調整できる運用に",
-], size=13, gap=7, color=FLOWER)
+    "川崎の花拠点の使い方の整理とオペレーションの適正化で、効率性を重視して発送数を増やせる体制を整える",
+], size=13, gap=6, color=FLOWER)
 text(s, 56, 700, 1016, 60, [
-    "件数は伸びたが、広告費の増加と限界利益率の低下で広告費込み限界利益は前月を下回った。",
-    "12月はクリスマス・年末、1月は成人の日で、価格・写真の適正化とCRMで広告費込み限界利益率を戻していく。",
+    "件数および売上は11月に成長している。",
+    "12月はクリスマスや年末、1月は成人式、価格・写真の適正化やCRM等で、さらに売上と広告費込み限界利益率を上げていく。",
 ], size=15, bold=True, spacing=1.45)
-footnote(s, "※ AF自社EC（モールは含まない）、注文日ベース・税抜・送料込み。客単価は税抜。広告費は配信日ベースの花カテゴリ（管理画面）。前月比は10月→11月。"
+footnote(s, "※ AF自社EC（モールは含まない）、注文日ベース・税抜・送料込み。客単価は税抜。限界利益＝売上総利益−荷造運賃−支払手数料（広告費は引かない）。前月比は10月→11月。"
             "リピート注文の割合は自社EC全体（植物を含む）の注文に占める2回目以降の注文の比率（管理画面。AF単体の集計は未整備）")
 
 # ---------------------------------------------------------------- 3b. AF トピック
@@ -281,23 +287,23 @@ topic_columns(s, [
     ("花全体の購入導線変更", FLOWER, [
         "発送希望日が未選択のままカートに進んだときのポップアップ警告をやめ、赤字の案内と入力欄への自動移動に変更",
         "花束・スタンド花・胡蝶蘭のオプション（立札・札名など）をシート形式に。ボタンを押した時点でカートに入り、オプションは後から足せる",
-        "開店祝いページを「種類」と「予算（〜1万／〜1.5万／〜2万／〜3万円）」から探せる構成に。法人向けに「スタンド花おまとめ」の受付も開始",
+        "開店祝いページを「種類」と「予算（〜1万〜3万円）」から探せる構成に。法人向けに「スタンド花おまとめ」の受付も開始",
     ], "※ スタンド花の制作はハナイチの小売店ネットワークへの外注を12月から開始",
-     [("af_product_page.png", (0, 0, 390, 520), 112), ("stand_flower2.jpg", (637, 1700, 3646, 5712), 112)]),
+     [("af_option_sheet.png", (0, 0, 770, 840), 156), ("stand_flower2.jpg", (637, 1700, 3646, 5712), 156)]),
     ("クリスマス向け商品の発売", FLOWER, [
         "「真っ赤にときめく、クリスマスな花束」「森のキャンドルアレンジメント」などクリスマス限定の花束・アレンジを発売",
         "クリスマス特集ページとコレクションを11月上旬に公開し、商品ページにも季節演出を追加",
         "バラ特集への導線バナー、クリスマス向けメルマガで既存顧客に訴求。ギフティ様×スターバックス企画もクリスマスに合わせて準備",
     ], "※ 12月のAF売上は前年を上回るペース（12/13時点）",
-     [("xmas_red_bouquet.jpg", None, 112), ("xmas_candle.jpg", None, 112)]),
+     [("xmas_red_bouquet.jpg", None, 156), ("xmas_candle.jpg", None, 156)]),
     ("成人式向け商品の発売", FLOWER, [
         f"振袖の色に合わせて選べる5色×2サイズの「フラワーバルーンブーケ」を{SEIJIN_BOUQUET['start']}に発売。"
         f"「20」の数字バルーンをオプションで追加できる",
         f"発売2週間（{SEIJIN_BOUQUET['asof']}時点）で{SEIJIN_BOUQUET['orders']}件・{SEIJIN_BOUQUET['sales'] / 1e3:.0f}千円を受注",
         "成人の日特集ページを検索対応で作り直し（検索は成人の日前週がピーク）。バルーンは約200個分の資材を確保",
     ], "※ 2027年の成人の日は1月11日（月・祝）",
-     [("seijin_yellow.jpg", None, 112), ("seijin_blue.png", None, 112)]),
-], body_size=12.5)
+     [("seijin_yellow.jpg", None, 156), ("seijin_blue.png", None, 156)]),
+], body_size=14)
 footnote(s, "※ 購入導線の変更は11〜12月に順次リリース。成人式ブーケの受注は注文通知ベース（税込・送料等を含む、キャンセル未反映）")
 
 # ---------------------------------------------------------------- 4. ハナイチ
@@ -305,7 +311,7 @@ s = page(f"ハナイチ：2回目以降購入者は{rc_ly}人→{rc_now}人（{t
 message(s, f"11月は購入者{h_now[3]}人（新規{h_now[1]}・2回目以降{rc_now}）。"
            f"生花を含む注文の売上は{times(HANA_FLOWER_SALES['2025-11'], HANA_FLOWER_SALES['2026-11'])}の{HANA_FLOWER_SALES['2026-11'] / 1e6:.1f}百万円")
 text(s, 56, 160, 480, 24, "注文数（新規・リピート）とリピート注文の割合　2025年11月〜", size=13, bold=True, color=SECONDARY)
-legend(s, 56, 186, [("新規の注文", HANA_LIGHT), ("リピート注文（2回目以降）", HANA)])
+legend(s, 56, 186, [("リピート注文（2回目以降）", HANA), ("新規の注文", HANA_LIGHT)])
 legend(s, 56, 204, [("リピート注文の割合（右軸）", HANA_DARK)], line=True)
 labels = []
 for ym, *_ in HANA_MONTHLY:
@@ -315,8 +321,8 @@ first_o = [r[1] for r in HANA_MONTHLY]   # 新規の注文数
 rep_o = [r[2] for r in HANA_MONTHLY]     # リピート注文数（2回目以降）
 tot = [a + b for a, b in zip(first_o, rep_o)]
 rate = [b / t * 100 for b, t in zip(rep_o, tot)]
-ax = bar_chart(s, 40, 222, 500, 320, labels, [("新規", first_o), ("リピート", rep_o)], stacked=True,
-               colors=[HANA_LIGHT, HANA], vmax=1100, ticks=(0, 200, 400, 600))
+ax = bar_chart(s, 40, 222, 500, 320, labels, [("リピート", rep_o), ("新規", first_o)], stacked=True,
+               colors=[HANA, HANA_LIGHT], vmax=1100, ticks=(0, 200, 400, 600))
 for i in (0, len(tot) - 1):
     text(s, ax.x(i) - 36, ax.yv(tot[i]) - 18, 72, 16, f"{tot[i]}件", size=10, bold=True, color=MOSS, align=PP_ALIGN.CENTER, en=True)
 ry = ax.yv2(60)
@@ -413,18 +419,18 @@ topic_columns(s, [
         f"リリース記念キャンペーンとして、生花を1回以上購入した{HANA_APP_CAMPAIGN['targets']:,}人を対象に、"
         f"アプリ初注文クーポン（{HANA_APP_CAMPAIGN['coupon']}）をリリース日〜{HANA_APP_CAMPAIGN['until']}で配布",
         "アプリ経由の注文を区別して計測し、Web→アプリの移行と注文頻度の変化を追う",
-    ], None, [("app_01.png", (0, 0, 1206, 1608), 112), ("app_03.png", (0, 0, 1206, 1608), 112)]),
+    ], None, [("app_01.png", (0, 0, 1206, 1320), 156), ("app_03.png", (0, 0, 1206, 1320), 156)]),
     ("スタンド花の制作を小売店へ委託", HANA_DARK, [
         "アンドフラワーで受けるスタンド花・お祝い花の制作を、ハナイチの顧客である全国の花屋（小売店）に本格的に委託し始める",
         "自社拠点の制作負荷を下げ、お届け地域と即日対応の幅を広げる。小売店には花材の仕入れに加えて制作の仕事が入る",
         "仕入れ（ハナイチ）と制作委託（スタンド花）の両方で小売店とつながり、取引の頻度と単価を上げる",
-    ], "※ 12月から花拠点の体制見直しと合わせて外注を開始", [("stand_flower2.jpg", (0, 1700, 4284, 4913), 200)]),
+    ], "※ 12月から花拠点の体制見直しと合わせて外注を開始", [("stand_flower2.jpg", (0, 1700, 4284, 4913), 320)]),
     ("教室が生徒を募集できる機能", HANA_DARK, [
         "ハナイチの顧客には華道・フラワーアレンジ教室の先生が多く、レッスンの花材として毎週仕入れている",
         "教室自体が生徒を募集できるサイト（レッスン紹介・申込ページ）を、ハナイチ上で作れる機能を開発する",
         "教室の集客を支援することで仕入れ量と定着率を上げ、将来は生徒側の花材購入にもつなげる",
-    ], "※ 仕様・時期は検討中", [("florist.png", None, 225)]),
-], body_size=12.5)
+    ], "※ 仕様・時期は検討中", [("florist.png", None, 320)]),
+], body_size=14)
 footnote(s, "※ アプリのリリース日は公開手続きの完了後に確定。キャンペーンの対象者数は12/9時点")
 
 # ---------------------------------------------------------------- 5. イネイブラー 案件
@@ -475,7 +481,7 @@ footnote(s, f"※ 営業進捗リスト（12/14時点）。進行中{ENABLER_ACT
 
 # ---------------------------------------------------------------- 5b. 中長期の事業モデル①：総合ギフトEC
 # giftee_2026-11 資料「今後の大きな方針：イネイブラー商品を自社ECでも販売」の図を再利用
-A_ACC, A_LIGHT = FLOWER, FLOWER_LIGHT
+A_ACC, A_LIGHT = FLOWER, RGBColor(0xFC, 0xE6, 0xEA)  # 拠点・お客様の背景は薄いピンク
 
 
 def node(s, x, y, w, h, title, lines, fill=None, line=None, title_color=None, size=13):
@@ -578,57 +584,6 @@ text(s, 56, 676, 1016, 64, ["イネイブラー事業を卸・代理出荷で終
      size=19, bold=True, spacing=1.45)
 footnote(s, "※ 在庫の持ち方は、イネイブラーは取引先からの委託在庫、自社ECでは消化在庫（売れた分を精算）を想定。"
             "生花以外の商品を単品で販売する形（取引先の商品を花なしで売る FLOWARD モデル）も可能。次ページは取引先から見た座組")
-
-# ---------------------------------------------------------------- 5c. 中長期の事業モデル②：ハナイチの構想
-s = page("中長期の事業モデル②：ハナイチの構想", accent=HANA)
-message(s, "毎週仕入れる小売店・教室との接点を軸に、花き業界の複数の事業モデルの中心にハナイチを置く")
-TAG_COL = {"現在": (HANA, MOSS), "2027年": (HANA_LIGHT, MOSS), "中長期": (PALE, SECONDARY)}
-
-
-def hub_node(x, y, w, h, title, lines, tag):
-    rect(s, x, y, w, h, WHITE, line=BORDER_LIGHT, weight=1.5)
-    fill, fg = TAG_COL[tag]
-    rect(s, x + w - 62, y + 10, 52, 18, fill, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
-    text(s, x + w - 62, y + 10, 52, 18, tag, size=9.5, bold=True, color=fg, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
-    text(s, x + 14, y + 10, w - 78, 24, title, size=14, bold=True, spacing=1.1)
-    text(s, x + 14, y + 40, w - 28, h - 44, lines, size=11, color=MOSS, spacing=1.35)
-
-
-HX, HY, HW, HH = 414, 340, 300, 136
-rect(s, HX, HY, HW, HH, HANA, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
-text(s, HX, HY + 18, HW, 44, "ハナイチ", size=30, bold=True, color=MOSS, align=PP_ALIGN.CENTER, spacing=1.0)
-text(s, HX, HY + 68, HW, 56, ["花き業界のプラットフォーム", "小売店・教室 約3,300軒の仕入れ接点"], size=12.5, bold=True, color=MOSS,
-     align=PP_ALIGN.CENTER, spacing=1.35)
-NW, NH = 250, 92
-NODES = [
-    (439, 160, "仕入れEC・アプリ", ["毎週の花材を5本から最短翌日で届ける", "12月にアプリを出し、注文の頻度を上げる"], "現在"),
-    (822, 236, "小売店・教室（顧客）", ["花屋・華道/アレンジ教室が毎週仕入れる", "教室が生徒を募集できるサイトを提供"], "2027年"),
-    (822, 446, "AFからの発送委託", ["スタンド花・お祝い花の制作と配送を", "小売店に委託し、制作の仕事を流す"], "2027年"),
-    (439, 556, "特化型メディア", ["花き業界向けの情報・相場・教室の紹介", "仕入れ以外の接点で業界の入口になる"], "中長期"),
-    (56, 446, "卸事業者", ["市場・卸の仕入れをハナイチに集約し、", "品揃えと価格の交渉力を高める"], "中長期"),
-    (56, 236, "生産・輸入事業者", ["産地・海外からの直接仕入れで、", "鮮度と原価の両方を改善する"], "中長期"),
-]
-for x, y, t_, ls, tag in NODES:
-    hub_node(x, y, NW, NH, t_, ls, tag)
-# 矢印（節点の辺の中点 ↔ 中心）
-AC = HANA_DARK
-arrow(s, 564, 160 + NH, 564, HY, color=AC, weight=2.0)
-text(s, 574, 160 + NH + 10, 160, 20, "仕入れ注文", size=11, color=SECONDARY)
-arrow(s, 56 + NW, 236 + NH / 2, HX, HY + 36, color=AC, weight=2.0)
-text(s, 56 + NW + 6, 236 + NH / 2 - 26, 120, 20, "花材を直接供給", size=11, color=SECONDARY)
-arrow(s, 56 + NW, 446 + NH / 2, HX, HY + HH - 36, color=AC, weight=2.0)
-text(s, 56 + NW + 6, 446 + NH / 2 + 6, 120, 20, "仕入れの集約", size=11, color=SECONDARY)
-arrow(s, HX + HW, HY + 36, 822, 236 + NH / 2, color=AC, weight=2.0)
-text(s, HX + HW - 10, 236 + NH / 2 - 30, 100, 20, "毎週の仕入れ・集客", size=11, color=SECONDARY, align=PP_ALIGN.RIGHT)
-arrow(s, 822, 446 + NH / 2, HX + HW, HY + HH - 36, color=AC, weight=2.0)
-text(s, HX + HW - 10, 446 + NH / 2 + 14, 100, 20, "制作・配送の委託", size=11, color=SECONDARY, align=PP_ALIGN.RIGHT)
-arrow(s, 564, HY + HH, 564, 556, color=AC, weight=2.0)
-text(s, 574, HY + HH + 8, 160, 20, "情報発信・業界の入口", size=11, color=SECONDARY)
-text(s, 56, 660, 1016, 80, [
-    "小売店・教室が毎週仕入れる接点をハナイチが握り、供給側（生産・輸入・卸）と需要側（AND FLOWERの制作委託、教室の生徒）をつなぐ。",
-    "現在は仕入れEC。2027年はアプリ・制作委託・教室サイトで接点を広げ、中長期で産地・卸との直接取引とメディアへ広げる。",
-], size=15, bold=True, spacing=1.45)
-footnote(s, f"※ 構想段階で、時期・順序は検討中。約3,300軒は生花を1回以上購入した顧客数（{HANA_APP_CAMPAIGN['targets']:,}人、12/9時点）")
 
 # ---------------------------------------------------------------- 6. 座組図
 s = page("ギフト倉庫×消化仕入れの座組")
@@ -755,6 +710,67 @@ for i, (head, body) in enumerate([("預託", "在庫は当社倉庫へ、所有�
     if i < 2:
         ar(bx + 362, 611, bx + 379, 611, SECONDARY)
 footnote(s, "※ 同じ在庫から①ブランド自社ECの出荷代行と②当社チャネル販売の2つの流れが出ていく。所有権はブランドに残り、売れた分だけ仕入計上して月次で精算する")
+
+# ---------------------------------------------------------------- 5c. 中長期の事業モデル②：ハナイチの構想
+s = page("中長期の事業モデル②：ハナイチの構想", accent=HANA)
+message(s, "毎週仕入れる小売店・教室との接点を軸に、花き業界の複数の事業モデルの中心にハナイチを置く")
+TAG_COL = {"現在": (HANA, MOSS), "2027年": (HANA_LIGHT, MOSS), "中長期": (PALE, SECONDARY)}
+
+
+def hub_node(x, y, w, h, title, lines, tag):
+    rect(s, x, y, w, h, WHITE, line=BORDER_LIGHT, weight=1.5)
+    fill, fg = TAG_COL[tag]
+    rect(s, x + w - 64, y + 12, 54, 20, fill, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, x + w - 64, y + 12, 54, 20, tag, size=10, bold=True, color=fg, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    text(s, x + 16, y + 12, w - 82, 26, title, size=15, bold=True, spacing=1.1)
+    text(s, x + 16, y + 44, w - 32, h - 48, lines, size=12, color=MOSS, spacing=1.35)
+
+
+# 中心：ハナイチ（ロゴ入り）
+HX, HY, HW, HH = 414, 320, 300, 160
+rect(s, HX, HY, HW, HH, HANA, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+LW_, LH_ = 212, 212 * 111 / 321
+rect(s, HX + (HW - LW_) / 2 - 10, HY + 18, LW_ + 20, LH_ + 2, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+img(s, os.path.join(ASSETS, "app_01.png"), HX + (HW - LW_) / 2, HY + 19, LW_, LH_, crop=(98, 125, 419, 236))
+text(s, HX, HY + 100, HW, 50, ["花き業界のプラットフォーム", "小売店・教室との毎週の仕入れ接点"], size=13, bold=True, color=MOSS,
+     align=PP_ALIGN.CENTER, spacing=1.35)
+NW, NH = 256, 116
+TX, LXN, RXN = 436, 56, 816  # 上下の節点、左列、右列の x
+LY1, LY2 = 220, 430
+NODES = [
+    (TX, 150, "仕入れEC・アプリ", ["毎週の花材を5本から最短翌日で届ける", "12月にアプリを出し、注文頻度を上げる"], "現在"),
+    (RXN, LY1, "小売店・教室（顧客）", ["花屋・華道/アレンジ教室が毎週仕入れる", "教室が生徒を募集できるサイトを提供"], "2027年"),
+    (RXN, LY2, "AFからの制作委託", ["スタンド花・お祝い花の制作と配送を", "ハナイチの小売店に委託し、仕事を流す"], "2027年"),
+    (TX, 540, "特化型メディア", ["花き業界向けの情報・相場・教室の紹介", "仕入れ以外の接点で業界の入口になる"], "中長期"),
+    (LXN, LY2, "卸事業者", ["市場・卸の仕入れをハナイチに集約し、", "品揃えと価格の交渉力を高める"], "中長期"),
+    (LXN, LY1, "生産・輸入事業者", ["産地・海外からの直接仕入れで、", "鮮度と原価の両方を改善する"], "中長期"),
+]
+for x, y, t_, ls, tag in NODES:
+    hub_node(x, y, NW, NH, t_, ls, tag)
+# AF の節点にロゴ（右下）
+img(s, os.path.join(ASSETS, "af_logo.png"), RXN + NW - 16 - 104, LY2 + NH - 10 - 104 * 338 / 2578, 104, 104 * 338 / 2578,
+    crop=(0, 1341, 2578, 1679))
+# 矢印（節点の辺の中点 ↔ 中心）
+AC = HANA_DARK
+MX = TX + NW / 2
+arrow(s, MX, 150 + NH, MX, HY, color=AC, weight=2.0)
+text(s, MX + 10, 150 + NH + 20, 160, 20, "仕入れ注文", size=11, color=SECONDARY)
+arrow(s, LXN + NW, LY1 + NH / 2, HX, HY + 36, color=AC, weight=2.0)
+text(s, LXN + NW + 4, LY1 + NH / 2 - 30, 100, 20, "花材を直接供給", size=11, color=SECONDARY)
+arrow(s, LXN + NW, LY2 + NH / 2, HX, HY + HH - 36, color=AC, weight=2.0)
+text(s, LXN + NW + 4, LY2 + NH / 2 + 10, 100, 20, "仕入れの集約", size=11, color=SECONDARY)
+arrow(s, HX + HW, HY + 36, RXN, LY1 + NH / 2, color=AC, weight=2.0)
+text(s, RXN - 104, LY1 + NH / 2 - 30, 100, 20, "毎週の仕入れ・集客", size=11, color=SECONDARY, align=PP_ALIGN.RIGHT)
+arrow(s, RXN, LY2 + NH / 2, HX + HW, HY + HH - 36, color=AC, weight=2.0)
+text(s, RXN - 184, HY + HH + 6, 180, 36, ["ハナイチユーザーに対して", "制作・配送の委託"], size=11, color=SECONDARY,
+     align=PP_ALIGN.RIGHT, spacing=1.3)
+arrow(s, MX, HY + HH, MX, 540, color=AC, weight=2.0)
+text(s, MX + 10, HY + HH + 20, 160, 20, "情報発信・業界の入口", size=11, color=SECONDARY)
+text(s, 56, 668, 1016, 70, [
+    "小売店・教室が毎週仕入れる接点をハナイチが握り、供給側（生産・輸入・卸）と需要側（AND FLOWERの制作委託、教室の生徒）をつなぐ。",
+    "現在は仕入れEC。2027年はアプリ・制作委託・教室サイトで接点を広げ、中長期で産地・卸との直接取引とメディアへ広げる。",
+], size=15, bold=True, spacing=1.45)
+footnote(s, "※ 構想段階で、時期・順序は検討中")
 
 # ---------------------------------------------------------------- 7. 座組のポイント
 s = page("ギフト倉庫×消化仕入れ：双方のメリットと決めること",
