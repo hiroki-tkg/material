@@ -134,7 +134,7 @@ def topic_columns(s, cols, y0=160, gap=28, head_size=19, body_size=13.5):
         text(s, x + 36, y0 + 14, cw_ - 36, 60, head, size=head_size, bold=True, spacing=1.25)
         by = y0 + 86
         if photos:
-            xx = x
+            xx = x + (cw_ - (sum(pw for _, _, pw in photos) + 8 * (len(photos) - 1))) / 2   # 写真は列の中央に
             for fn, crop, pw in photos:
                 photo(s, os.path.join(ASSETS, fn), xx, y0 + 64, pw, PH, crop=crop)
                 xx += pw + 8
@@ -204,15 +204,15 @@ TOPICS = [
     (f"アンドフラワーは売上{af_n['sales'] / 1e6:.1f}百万円（前月比{pct(af_o['sales'], af_n['sales'])[:-3]}%）・注文{af_n['orders']:,}件（{pct(af_o['orders'], af_n['orders'])[:-3]}%）",
      [f"10月の値下げを継続し、注文数は{af_o['orders']:,} → {af_n['orders']:,}件（{pct(af_o['orders'], af_n['orders'])}）。"
       f"広告費も積んだため広告費込み限界利益は{af_net_o:.1f} → {af_net_n:.1f}百万円（{pct(af_net_o, af_net_n)}）で、12月はクリスマス・年末需要で回収します。"]),
-    ("イネイブラーは生花プラグイン3件が12月に順次ローンチ。ギフティ様経由でTENTIAL様が進行中",
+    ("イネイブラーは生花3件が12月に順次ローンチ。ギフティ様経由のTENTIAL様も進行中",
      ["シャンプー（SILK THE RICH、12/10）・クラフトビール（HAKUBA CRAFT、12/11）・チョコレート（Color Your Life、12/15）と、"
       "多様なカテゴリで生花イネイブラーの提携セット販売が始まりました。コスメはコーセー様と来年母の日に向けて商談中。",
       "ギフティ様案件として、TENTIAL様のBAKUNEセット販売、およびギフトカード販売のお花セットが進行中です。"]),
 ]
 y = 316
 for head, body in TOPICS:
-    text(s, 56, y, 1016, 34, head, size=22, bold=True, color=T.accent)
-    y += 40
+    text(s, 56, y, 1016, 38, head, size=25, bold=True, color=T.accent)
+    y += 46
     n = sum(max(1, math.ceil(sum(1.0 if ord(ch) > 0x7F else 0.6 for ch in ln_) / 66)) for ln_ in body)
     text(s, 56, y, 1016, 26 * n, body, size=16, spacing=1.45)  # 段落を1つの枠に入れ、行間の余白をなくす
     y += 25 * n + 20
@@ -471,25 +471,27 @@ s = page("LINEギフト：母の日上位ブランドの取引・商談状況")
 message(s, f"取引あり{n_won}社・商談中{n_nego}社・{n_appr}社にアプローチ済み。母の日に売れている順に生花・プリの提携を進める")
 MK = {"won": ("取引あり", T.accent, RGBColor(0xEE, 0xF6, 0xF4)), "nego": ("商談・交渉中", HANA, RGBColor(0xFF, 0xF6, 0xD9)),
       "appr": ("アプローチ済み", None, None), "own": ("自社商品", FLOWER, None), "rival": ("花の同業", None, None)}
-lx = 56
+lx, LY_, LH_ = 56, 144, 20
 for key, label in (("won", "取引あり（受注・納品・継続）"), ("nego", "商談・交渉中"), ("appr", "アプローチ済み（返信待ち）"),
                    ("own", "自社商品"), ("rival", "花の同業")):
     col_ = MK[key][1]
+    my = LY_ + LH_ / 2 - 4.5
     if key == "appr":
-        rect(s, lx, 151, 9, 9, None, line=SECONDARY, weight=1.0, shape=MSO_SHAPE.OVAL)
+        rect(s, lx, my, 9, 9, None, line=SECONDARY, weight=1.0, shape=MSO_SHAPE.OVAL)
     elif key == "rival":
-        rect(s, lx, 151, 9, 9, MUTED, shape=MSO_SHAPE.OVAL)
+        rect(s, lx, my, 9, 9, MUTED, shape=MSO_SHAPE.OVAL)
     else:
-        rect(s, lx, 151, 9, 9, col_, shape=MSO_SHAPE.OVAL)
+        rect(s, lx, my, 9, 9, col_, shape=MSO_SHAPE.OVAL)
     w_ = len(label) * 10.5 + 18
-    text(s, lx + 14, 146, w_, 18, label, size=10.5, color=SECONDARY, spacing=1.0)
+    text(s, lx + 14, LY_, w_, LH_, label, size=10.5, color=SECONDARY, spacing=1.0, anchor=MSO_ANCHOR.MIDDLE)
     lx += w_ + 14
-RW_, RG_, RH0, RHR = 244, 13, 22, 21
+RG_, RH0, RHR = 16, 24, 21
+RW_ = (1016 - 2 * RG_) / 3
 for ci, (cat, rows) in enumerate(LINE_RANK):
-    cx = 56 + (ci % 4) * (RW_ + RG_)
-    cy = 172 + (ci // 4) * (RH0 + 10 * RHR + 18)
+    cx = 56 + (ci % 3) * (RW_ + RG_)
+    cy = 172 + (ci // 3) * (RH0 + 10 * RHR + 18)
     rect(s, cx, cy, RW_, RH0, T.light)
-    text(s, cx + 8, cy, RW_ - 16, RH0, cat, size=11.5, bold=True, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
+    text(s, cx + 8, cy, RW_ - 16, RH0, cat, size=12, bold=True, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
     for ri, (shop, prod, mk) in enumerate(rows):
         ry = cy + RH0 + ri * RHR
         if mk in ("won", "nego"):
@@ -508,17 +510,17 @@ for ci, (cat, rows) in enumerate(LINE_RANK):
         p_ = tb.text_frame.paragraphs[0]
         r1 = p_.add_run()
         r1.text = shop
-        _set_font(r1, 10, MUTED if mk == "rival" else (FLOWER if mk == "own" else MOSS), mk in ("won", "nego", "own"))
+        _set_font(r1, 10.5, MUTED if mk == "rival" else (FLOWER if mk == "own" else MOSS), mk in ("won", "nego", "own"))
         r2 = p_.add_run()
         r2.text = "　" + prod
-        _set_font(r2, 8, MUTED, False)
-text(s, 56, 668, 1016, 56, [
+        _set_font(r2, 8.5, MUTED, False)
+text(s, 56, 668, 1016, 64, [
     f"ランキングに入った{n_won + n_nego + n_appr}社（同業・自社を除く）のうち、取引あり{n_won}社（{'・'.join(LINE_RANK_WON)}）、"
     f"商談・交渉中{n_nego}社（{'・'.join(LINE_RANK_NEGO)}）。",
     "グルメ・スイーツは上位に入り込めており、ビューティー・雑貨は返信待ち。上位ブランドが揃うほど、LINEギフト本体との連携も進めやすくなる。",
-], size=14, bold=True, spacing=1.45)
+], size=13.5, bold=True, spacing=1.4)
 footnote(s, "※ 順位はLINEギフトの母の日特集資料（LY Corporation）より、2025年母の日当日のカテゴリ別人気商品。印は営業進捗リスト（12/15時点）と"
-            "人気ショップのアタック履歴（10/28）の突き合わせ。フラワーは同業のみのため印なし")
+            "人気ショップのアタック履歴（10/28）の突き合わせ。eギフト（チケット類）とフラワー（同業のみ）のカテゴリは除く")
 
 # ---------------------------------------------------------------- 5b. 中長期の事業モデル①：総合ギフトEC
 # giftee_2026-11 資料「今後の大きな方針：イネイブラー商品を自社ECでも販売」の図を再利用
@@ -774,25 +776,25 @@ def mini_table(x, y, col_w, header, rows, bold_rows=(), size=12.5, row_h=27, rig
 
 
 P_ = MODEL_EX["price"]
-a_cost = P_ * MODEL_EX["rate_drop"]
-a_gp = P_ - a_cost
 b_cost = P_ * MODEL_EX["rate_shoka"]
 b_gp = P_ - b_cost - MODEL_EX["pack"]
+k_cost = [P_ * r for r in MODEL_EX["rate_buy"]]            # 買取仕入れ（掛率の下限・上限）
+k_gp = [P_ - c - MODEL_EX["pack"] for c in k_cost]
 text(s, 56, 504, 1016, 24, "1件あたりの当社の粗利：3つのモデルの比較（試算）", size=15, bold=True)
 text(s, 56, 528, 1016, 44, [
-    f"ドロップシッピング：当社が販売し、ブランドが直送（掛率{MODEL_EX['rate_drop'] * 100:.0f}%）　／　"
-    f"消化仕入れ：当社が販売し、預かり在庫から当社が出荷（掛率{MODEL_EX['rate_shoka'] * 100:.0f}%）",
+    f"消化仕入れ：預かり在庫から売れた分だけ仕入れ、当社が出荷（掛率{MODEL_EX['rate_shoka'] * 100:.0f}%）　／　"
+    f"買取仕入れ：当社が買い取って在庫を持ち、販売・出荷（掛率{MODEL_EX['rate_buy'][0] * 100:.0f}〜{MODEL_EX['rate_buy'][1] * 100:.0f}%、在庫リスクは当社）",
     "発送代行：ブランドが販売し、当社は倉庫として保管・発送・入庫・バンドル加工などの料金をいただく",
 ], size=10.5, color=SECONDARY, spacing=1.3)
 TY_ = 568
 RH_ = 27
-mini_table(56, TY_, [130, 160, 140], ["", "ドロップシッピング", "消化仕入れ"], [
+mini_table(56, TY_, [110, 140, 180], ["", "消化仕入れ", "買取仕入れ"], [
     ["売上（上代）", f"{P_:,}円", f"{P_:,}円"],
-    ["掛率", f"{MODEL_EX['rate_drop'] * 100:.0f}%", f"{MODEL_EX['rate_shoka'] * 100:.0f}%"],
-    ["仕入", f"{a_cost:,.0f}円", f"{b_cost:,.0f}円"],
-    ["梱包・出荷", "ブランド負担", f"{MODEL_EX['pack']}円"],
-    ["粗利", f"{a_gp:,.0f}円", f"{b_gp:,.0f}円"],
-    ["粗利率", f"{a_gp / P_ * 100:.0f}%", f"{b_gp / P_ * 100:.0f}%"],
+    ["掛率", f"{MODEL_EX['rate_shoka'] * 100:.0f}%", f"{MODEL_EX['rate_buy'][0] * 100:.0f}〜{MODEL_EX['rate_buy'][1] * 100:.0f}%"],
+    ["仕入", f"{b_cost:,.0f}円", f"{k_cost[0]:,.0f}〜{k_cost[1]:,.0f}円"],
+    ["梱包・出荷", f"{MODEL_EX['pack']}円", f"{MODEL_EX['pack']}円"],
+    ["粗利", f"{b_gp:,.0f}円", f"{k_gp[1]:,.0f}〜{k_gp[0]:,.0f}円"],
+    ["粗利率", f"{b_gp / P_ * 100:.0f}%", f"{k_gp[1] / P_ * 100:.0f}〜{k_gp[0] / P_ * 100:.0f}%"],
 ], bold_rows=(4, 5), row_h=RH_)
 vline(s, 516, TY_, 30 + 6 * RH_, BORDER_LIGHT, 1.25)
 G_ = FF_GP_RATE
@@ -804,7 +806,7 @@ mini_table(540, TY_, [176, 276, 80], ["発送代行（倉庫として）", "内�
     ["その他高付加価値オプション", "ラッピング・メッセージカード・のし等", f"{G_['option'] * 100:.0f}%"],
 ], bold_rows=(3, 4), row_h=RH_, right_cols=(2,))
 text(s, 56, TY_ + 30 + 6 * RH_ + 8, 1016, 30, [
-    f"ドロップシッピング・消化仕入れは上代{P_:,}円の商品を1件売ったときの試算。消化仕入れの梱包・出荷{MODEL_EX['pack']}円は当社の作業・資材。広告費・決済手数料は含まず、送料はお客様負担",
+    f"消化仕入れ・買取仕入れは上代{P_:,}円の商品を1件売ったときの試算。梱包・出荷{MODEL_EX['pack']}円は当社の作業・資材。広告費・決済手数料は含まず、送料はお客様負担",
     f"発送代行は料金表が未定のため粗利率のみ。発送代行・入庫は事業計画の原価率{FF_FEE['cost_rate'] * 100:.0f}%、保管・花のバンドル・オプションは当社の見立て",
 ], size=9.5, color=SECONDARY, spacing=1.3)
 
@@ -814,13 +816,13 @@ message(s, "仕入れEC・アプリの接点が増えるほど各事業が強く
 TAG_COL = {"現在": (HANA, MOSS), "2027年": (HANA_LIGHT, MOSS), "中長期": (PALE, SECONDARY)}
 
 
-def hub_node(x, y, w, h, title, lines, tag, fill=WHITE, line=BORDER_LIGHT, weight=1.5):
+def hub_node(x, y, w, h, title, lines, tag, fill=WHITE, line=BORDER_LIGHT, weight=1.5, title_size=15, body_size=12):
     rect(s, x, y, w, h, fill, line=line, weight=weight)
     tfill, fg = TAG_COL[tag]
     rect(s, x + w - 64, y + 12, 54, 20, tfill, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
     text(s, x + w - 64, y + 12, 54, 20, tag, size=10, bold=True, color=fg, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=1.0)
-    text(s, x + 16, y + 10, w - 82, 28, title, size=15, bold=True, spacing=1.1)
-    text(s, x + 16, y + 42, w - 32, h - 46, lines, size=12, color=MOSS, spacing=1.35)
+    text(s, x + 16, y + 10, w - 82, 28, title, size=title_size, bold=True, spacing=1.1)
+    text(s, x + 16, y + 42 + (title_size - 15), w - 32, h - 46, lines, size=body_size, color=MOSS, spacing=1.35)
 
 
 def hana_logo():
@@ -855,8 +857,12 @@ LXN, RXN, HXN = 64, 814, 439
 TYN, BYN = 190, 560          # 上下のノード（人材・メディア）。ハブとの間隔が上下で等しくなるように
 LY1, LY2 = 296, 496
 HY_ = 375
-hub_node(HXN, HY_, NW, NH, "仕入れEC・アプリ", ["毎週の花材を5本から最短翌日で届ける", "12月にアプリを出し、注文頻度を上げる"], "現在",
-         fill=HANA_LIGHT, line=HANA, weight=2.0)
+# ハブ（仕入れEC・アプリ）は中心を同じにして、ほかのノードより一回り大きく
+HW_, HH_ = 290, 124
+HXN, HY_ = HXN - (HW_ - NW) / 2, HY_ - (HH_ - NH) / 2
+hub_node(HXN, HY_, HW_, HH_, "仕入れEC・アプリ", ["毎週の花材を5本から最短翌日で届ける", "12月にアプリを出し、注文頻度を上げる"], "現在",
+         fill=HANA_LIGHT, line=HANA, weight=2.0, title_size=17, body_size=13)
+HXN = 439
 NODES = [
     (HXN, TYN, "人材紹介・人材派遣", ["母の日や繁忙期のフローリストの派遣、", "花屋の経営人材の紹介"], "中長期"),
     (LXN, LY1, "生産・輸入事業者", ["産地・海外からの直接仕入れで、", "鮮度と原価の両方を改善する"], "中長期"),
@@ -871,7 +877,7 @@ img(s, os.path.join(ASSETS, "af_logo.png"), RXN + NW - 16 - 104, LY2 + NH - 10 -
     crop=(0, 1341, 2578, 1679))
 # 矢印はすべて仕入れEC・アプリから各事業へ
 AC = HANA_DARK
-HR, HL, HB = HXN + NW, HXN, HY_ + NH
+HR, HL, HB = HXN - (HW_ - NW) / 2 + HW_, HXN - (HW_ - NW) / 2, HY_ + HH_
 arrow(s, HL, HY_ + 12, LXN + NW, HY_ + 12, color=AC, weight=2.0)
 text(s, LXN + NW + 4, HY_ - 24, HL - LXN - NW - 8, 34, ["仕入れ量の増加で", "交渉力が上がる"], size=11, color=SECONDARY,
      align=PP_ALIGN.CENTER, spacing=1.3)
@@ -879,10 +885,10 @@ arrow(s, HL, HB - 10, LXN + NW, LY2 + 20, color=AC, weight=2.0)
 text(s, LXN + NW + 4, LY2 + 26, HL - LXN - NW - 8, 34, ["仕入れの増加で", "仕入れを集約"], size=11, color=SECONDARY,
      align=PP_ALIGN.CENTER, spacing=1.3)
 arrow(s, HR, HY_ + 12, RXN, HY_ + 12, color=AC, weight=2.0)
-text(s, HR + 4, HY_ - 24, RXN - HR - 8, 34, ["ハナイチユーザーに", "教室の集客"], size=11, color=SECONDARY,
-     align=PP_ALIGN.CENTER, spacing=1.3)
+text(s, HR + 4, HY_ - 44, RXN - HR - 8, 52, ["ハナイチ", "ユーザーに", "教室の集客"], size=11, color=SECONDARY,
+     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.BOTTOM, spacing=1.3)
 arrow(s, HR, HB - 10, RXN, LY2 + 20, color=AC, weight=2.0)
-text(s, HR + 4, LY2 + 26, RXN - HR - 8, 34, ["ハナイチユーザーに", "制作・配送を委託"], size=11, color=SECONDARY,
+text(s, HR + 4, LY2 + 26, RXN - HR - 8, 52, ["ハナイチ", "ユーザーに", "制作・配送を委託"], size=11, color=SECONDARY,
      align=PP_ALIGN.CENTER, spacing=1.3)
 MX = HXN + NW / 2
 arrow(s, MX - 14, HB, MX - 14, BYN, color=AC, weight=2.0)
