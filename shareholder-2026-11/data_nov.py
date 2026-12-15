@@ -116,5 +116,8 @@ AF_REACH = dict(line_mail=43.5, sns=32.1)
 #    【月次】売上高・【月次】売上原価の高付加価値3PLの前提（発送作業費800円＋資材費100円、原価率95%、
 #    保管料3,300円/パレット/月に対し賃料原価1,825円）
 # ② 消化仕入れは Notion「WABARA_261120に確認したいこと」の条件（上代2,500円・掛率65%・梱包出荷費300円）を例にした
-FF_FEE = dict(ship=800, material=100, cost_rate=0.95, pallet_fee=3_300, pallet_cost=1_825)
-SHOKA_EX = dict(price=2_500, rate=0.65, rate_alt=0.60, pack=300)
+#    入庫は3,300円/回・原価率95%
+FF_FEE = dict(ship=800, material=100, cost_rate=0.95, pallet_fee=3_300, pallet_cost=1_825, inbound=3_300, inbound_cost_rate=0.95)
+# (A)(B)は上代5,000円の商品を1件売った想定。掛率はドロップシッピング75%・消化仕入れ60%（2026/12/16 高木指定）。
+# 梱包出荷300円/件は当社の作業・資材（WABARA条件の梱包出荷費を流用）
+MODEL_EX = dict(price=5_000, rate_drop=0.75, rate_shoka=0.60, pack=300)

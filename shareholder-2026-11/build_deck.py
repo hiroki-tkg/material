@@ -698,28 +698,63 @@ for i, (head, body) in enumerate([("預託", "在庫は当社へ、所有権は�
     t(80, ry_ + 21, 24, str(i + 1), 11, WHITE, bold=True, en=True)
     t(102, ry_ + 21, 76, head, 13.5, bold=True, align=PP_ALIGN.LEFT)
     t(178, ry_ + 21, 296, body, 11.5, SECONDARY, align=PP_ALIGN.LEFT)
-# 下段右：1件あたりの粗利の比較
-ff_rev = FF_FEE["ship"] + FF_FEE["material"]
-ff_gp = ff_rev * (1 - FF_FEE["cost_rate"])
-sk_cost = SHOKA_EX["price"] * SHOKA_EX["rate"]
-sk_gp = SHOKA_EX["price"] - sk_cost - SHOKA_EX["pack"]
-sk_gp_alt = SHOKA_EX["price"] - SHOKA_EX["price"] * SHOKA_EX["rate_alt"] - SHOKA_EX["pack"]
-sk_pct, sk_pct_alt = sk_gp / SHOKA_EX["price"] * 100, sk_gp_alt / SHOKA_EX["price"] * 100
+# 下段右：1件あたりの粗利の比較（A・B は販売モデル、C は倉庫としての発送代行）
+
+
+def mini_table(x, y, col_w, header, rows, bold_rows=(), size=12, row_h=26):
+    xs = [x]
+    for cw_ in col_w[:-1]:
+        xs.append(xs[-1] + cw_)
+    w_ = sum(col_w)
+    for j, hd in enumerate(header):
+        text(s, xs[j], y, col_w[j], 20, hd, size=11, color=SECONDARY, bold=True, spacing=1.0,
+             align=PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT)
+    hline(s, x, y + 24, w_, MOSS, 1.25)
+    y += 30
+    for i, row in enumerate(rows):
+        b = i in bold_rows
+        for j, v in enumerate(row):
+            text(s, xs[j], y, col_w[j], row_h - 4, v, size=size - 0.5 if j == 0 else size, bold=b, spacing=1.0,
+                 anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT,
+                 color=MOSS if j == 0 or v != "—" else MUTED, en=(j > 0))
+        y += row_h
+        hline(s, x, y - 2, w_)
+    return y
+
+
+P_ = MODEL_EX["price"]
+a_cost = P_ * MODEL_EX["rate_drop"]
+a_gp = P_ - a_cost
+b_cost = P_ * MODEL_EX["rate_shoka"]
+b_gp = P_ - b_cost - MODEL_EX["pack"]
+c_rows = [("保管（月額）", FF_FEE["pallet_fee"], FF_FEE["pallet_fee"] - FF_FEE["pallet_cost"]),
+          ("発送代行（1件）", FF_FEE["ship"] + FF_FEE["material"], (FF_FEE["ship"] + FF_FEE["material"]) * (1 - FF_FEE["cost_rate"])),
+          ("入庫（1回）", FF_FEE["inbound"], FF_FEE["inbound"] * (1 - FF_FEE["inbound_cost_rate"]))]
 text(s, 504, 504, 568, 24, "1件あたりの当社の粗利：3つのモデルの比較（試算）", size=15, bold=True)
-kpi_table(s, 504, 530, 568, ["", "(a) 発送代行", "(b) ドロップシッピング", "(c) 消化仕入れ"], [
-    ["売上（1件）", f"{ff_rev:,}円", f"{SHOKA_EX['price']:,}円", f"{SHOKA_EX['price']:,}円"],
-    ["原価（1件）", f"{ff_rev * FF_FEE['cost_rate']:,.0f}円", f"{sk_cost + SHOKA_EX['pack']:,.0f}円", f"{sk_cost + SHOKA_EX['pack']:,.0f}円"],
-    ["粗利（1件）", f"{ff_gp:,.0f}円（{ff_gp / ff_rev * 100:.0f}%）", f"{sk_gp:,.0f}円（{sk_pct:.0f}%）", f"{sk_gp:,.0f}円（{sk_pct:.0f}%）"],
-    ["販売", "ブランド", "当社", "当社"],
-    ["出荷", "当社", "ブランドが直送", "当社"],
-    ["ほかの収入", "保管料・入庫料", "—", "保管料・入庫料"],
-], col_w=[112, 140, 170, 146], bold_rows=(2,), row_h=30)
-text(s, 504, 744, 568, 40, [
-    f"(a)は事業計画の前提（作業{FF_FEE['ship']}円＋資材{FF_FEE['material']}円、原価率{FF_FEE['cost_rate'] * 100:.0f}%。"
-    f"保管{FF_FEE['pallet_fee']:,}円/パレット/月は粗利{(1 - FF_FEE['pallet_cost'] / FF_FEE['pallet_fee']) * 100:.0f}%）。"
-    f"(b)(c)は上代{SHOKA_EX['price']:,}円・掛率{SHOKA_EX['rate'] * 100:.0f}%・梱包出荷{SHOKA_EX['pack']}円の例で、",
-    f"掛率{SHOKA_EX['rate_alt'] * 100:.0f}%なら粗利{sk_gp_alt:,.0f}円（{sk_pct_alt:.0f}%）。広告費・決済手数料は含まず、送料はお客様負担",
-], size=9.5, color=SECONDARY, spacing=1.35)
+text(s, 504, 527, 568, 44, [
+    f"(A) ドロップシッピング：当社が販売し、ブランドが直送（掛率{MODEL_EX['rate_drop'] * 100:.0f}%）",
+    f"(B) 消化仕入れ：当社が販売し、預かり在庫から当社が出荷（掛率{MODEL_EX['rate_shoka'] * 100:.0f}%）",
+    "(C) 発送代行：倉庫として管理・発送・入庫の料金をいただく（ブランドが販売）",
+], size=10, color=SECONDARY, spacing=1.3)
+TY_ = 574
+RH_ = 24
+mini_table(504, TY_, [100, 90, 90], ["", "(A)", "(B)"], [
+    ["売上（上代）", f"{P_:,}円", f"{P_:,}円"],
+    ["掛率", f"{MODEL_EX['rate_drop'] * 100:.0f}%", f"{MODEL_EX['rate_shoka'] * 100:.0f}%"],
+    ["仕入", f"{a_cost:,.0f}円", f"{b_cost:,.0f}円"],
+    ["梱包・出荷", "ブランド", f"{MODEL_EX['pack']}円"],
+    ["粗利", f"{a_gp:,.0f}円", f"{b_gp:,.0f}円"],
+    ["粗利率", f"{a_gp / P_ * 100:.0f}%", f"{b_gp / P_ * 100:.0f}%"],
+], bold_rows=(4, 5), row_h=RH_)
+vline(s, 796, TY_, 30 + 6 * RH_, BORDER_LIGHT, 1.25)
+mini_table(808, TY_, [92, 64, 64, 44], ["(C) 発送代行", "料金", "粗利", "率"], [
+    [n_, f"{f_:,}円", f"{g_:,.0f}円", f"{g_ / f_ * 100:.0f}%"] for n_, f_, g_ in c_rows
+], bold_rows=(), row_h=RH_)
+text(s, 504, TY_ + 30 + 6 * RH_ + 6, 568, 42, [
+    f"(A)(B)は上代{P_:,}円の商品を1件売ったときの試算。(B)の梱包・出荷{MODEL_EX['pack']}円は当社の作業・資材",
+    f"(C)は事業計画の高付加価値3PLの料金と原価（保管は賃料{FF_FEE['pallet_cost']:,}円/パレット月、発送・入庫は原価率{FF_FEE['cost_rate'] * 100:.0f}%）",
+    "広告費・決済手数料は含まず、送料はお客様負担",
+], size=9, color=SECONDARY, spacing=1.3)
 
 # ---------------------------------------------------------------- 5c. 中長期の事業モデル②：ハナイチ経済圏構想
 s = page("中長期の事業モデル②：ハナイチ経済圏構想", accent=HANA)
@@ -765,17 +800,18 @@ img(s, hana_logo(), 60, 178 - LH_ / 2, LW_, LH_)
 text(s, 270, 164, 200, 28, "ハナイチ経済圏", size=18, bold=True, color=HANA_DARK, spacing=1.0)
 NW, NH = 250, 108
 LXN, RXN, HXN = 64, 814, 439
-LY1, LY2 = 256, 456
-HY_ = 336
+TYN, BYN = 190, 560          # 上下のノード（人材・メディア）。ハブとの間隔が上下で等しくなるように
+LY1, LY2 = 296, 496
+HY_ = 375
 hub_node(HXN, HY_, NW, NH, "仕入れEC・アプリ", ["毎週の花材を5本から最短翌日で届ける", "12月にアプリを出し、注文頻度を上げる"], "現在",
          fill=HANA_LIGHT, line=HANA, weight=2.0)
 NODES = [
-    (HXN, 190, "人材紹介・人材派遣", ["母の日や繁忙期のフローリストの派遣、", "花屋の経営人材の紹介"], "中長期"),
+    (HXN, TYN, "人材紹介・人材派遣", ["母の日や繁忙期のフローリストの派遣、", "花屋の経営人材の紹介"], "中長期"),
     (LXN, LY1, "生産・輸入事業者", ["産地・海外からの直接仕入れで、", "鮮度と原価の両方を改善する"], "中長期"),
     (LXN, LY2, "卸事業者", ["市場・卸の仕入れをハナイチに集約し、", "品揃えと価格の交渉力を高める"], "中長期"),
     (RXN, LY1, "小売店・教室（顧客）", ["花屋・華道/アレンジ教室が仕入れる", "教室が生徒を募集できるサイトを提供"], "2027年"),
     (RXN, LY2, "AFからの制作委託", ["スタンド花・お祝い花の制作と配送を", "ハナイチの小売店に委託し、仕事を流す"], "2027年"),
-    (HXN, 556, "特化型メディア", ["花き業界向けの情報・相場・教室の紹介", "仕入れ以外の接点で業界の入口になる"], "中長期"),
+    (HXN, BYN, "特化型メディア", ["花き業界向けの情報・相場・教室の紹介", "仕入れ以外の接点で業界の入口になる"], "中長期"),
 ]
 for x, y, t_, ls, tag in NODES:
     hub_node(x, y, NW, NH, t_, ls, tag)
@@ -797,11 +833,11 @@ arrow(s, HR, HB - 10, RXN, LY2 + 20, color=AC, weight=2.0)
 text(s, HR + 4, LY2 + 26, RXN - HR - 8, 34, ["ハナイチユーザーに", "制作・配送を委託"], size=11, color=SECONDARY,
      align=PP_ALIGN.CENTER, spacing=1.3)
 MX = HXN + NW / 2
-arrow(s, MX - 14, HB, MX - 14, 556, color=AC, weight=2.0)
+arrow(s, MX - 14, HB, MX - 14, BYN, color=AC, weight=2.0)
 text(s, MX - 14 - 164, HB + 10, 156, 34, ["情報発信・", "業界の入口"], size=11, color=SECONDARY, align=PP_ALIGN.RIGHT, spacing=1.3)
-arrow(s, MX + 14, 556, MX + 14, HB, color=AC, weight=2.0)
-arrow(s, MX, HY_, MX, 190 + NH, color=AC, weight=2.0)
-text(s, MX + 8, 190 + NH + 4, 200, 30, ["ハナイチユーザーに", "人材を紹介・派遣"], size=11, color=SECONDARY, spacing=1.3)
+arrow(s, MX + 14, BYN, MX + 14, HB, color=AC, weight=2.0)
+arrow(s, MX, HY_, MX, TYN + NH, color=AC, weight=2.0)
+text(s, MX + 8, TYN + NH + 4, 200, 30, ["ハナイチユーザーに", "人材を紹介・派遣"], size=11, color=SECONDARY, spacing=1.3)
 text(s, MX + 14 + 8, HB + 10, 160, 34, ["日々の閲覧から", "仕入れECへ送客"], size=11, color=SECONDARY, spacing=1.3)
 text(s, 56, 692, 1016, 56, [
     "仕入れEC・アプリの接点が増えるほど、制作委託・教室の集客・人材の派遣・メディアの送客・仕入れの集約と交渉力が強まる。",
